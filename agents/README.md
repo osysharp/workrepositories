@@ -6,8 +6,8 @@ What an agent finds lands in the assignment's repository as items — not as lin
 public class AnalyseSample : Skill<Sample, Verdict> {
   public override List<ActionInfo> Tools => [
     Actions.Of(Readings),                                       // the app's own
-    Actions.Of(RecordEvidence), Actions.Of(RecordFinding),      // write what it found
-    Actions.Of(ListItems), Actions.Of(ReadItem),                // read what is already there
+    Actions.Of(AgentFindings.RecordEvidence), Actions.Of(AgentFindings.RecordFinding),   // write what it found
+    Actions.Of(AgentFindings.ListItems), Actions.Of(AgentFindings.ReadItem),             // read what is already there
   ];
 }
 ```
@@ -20,25 +20,26 @@ it against another finding, or keep it for exactly as long as the law allows.
 
 - **It writes items with tools.** Each is added as the agent's own account, on behalf of whoever asked, with where
   it came from, the tool that wrote it, and the piece of work it was written in.
-- **It reads by reference.** `ListItems` answers ids, kinds, titles and standings; `ReadItem` answers one. Nothing is
-  copied into its instructions, and a tool handed an item whoever asked may not read is handed nothing.
+- **It reads by reference.** `AgentFindings.ListItems` answers ids, kinds, titles and standings;
+  `AgentFindings.ReadItem` answers one. Nothing is copied into its instructions, and a tool handed an item whoever
+  asked may not read is handed nothing.
 - **What it hands back is kept too.** When a piece of agent work attached to an assignment finishes, its result is
   filed as a finding with the agent, the skill and its version, and the receipt it came from.
 - **Nothing it says is taken as right.** Every item an agent adds is unverified until somebody in charge accepts it.
-- **A helper gets exactly the items its task needs.** `HandItemsTo(agent, items)` opens them to another agent's
-  account, on the assignment or not; `TakeItemsFrom` closes them.
+- **A helper gets exactly the items its task needs.** `AgentFindings.HandItemsTo(agent, items)` opens them to
+  another agent's account, on the assignment or not; `AgentFindings.TakeItemsFrom` closes them.
 
 ## What it does
 
 | | |
 |---|---|
-| `RecordEvidence(assignment, title, content, source)` | A piece of evidence. |
-| `RecordFinding(assignment, title, content, source)` | What it concludes. |
-| `RecordCorrespondence(assignment, title, content, source)` | A message sent or received. |
-| `ProposeAction(assignment, title, content)` | A proposal. It decides nothing. |
-| `NoteItemsDisagree(item, otherItemId, about)` | Two items that do not agree, kept open until a decision settles it. |
-| `ListItems(assignment)` · `ReadItem(item)` | The repository by reference. Read-only. |
-| `HandItemsTo(agent, items)` · `TakeItemsFrom(agent, items)` | A scoped reference for a helper. |
+| `AgentFindings.RecordEvidence(assignment, title, content, source)` | A piece of evidence. |
+| `AgentFindings.RecordFinding(assignment, title, content, source)` | What it concludes. |
+| `AgentFindings.RecordCorrespondence(assignment, title, content, source)` | A message sent or received. |
+| `AgentFindings.ProposeAction(assignment, title, content)` | A proposal. It decides nothing. |
+| `AgentFindings.NoteItemsDisagree(item, otherItemId, about)` | Two items that do not agree, kept open until a decision settles it. |
+| `AgentFindings.ListItems(assignment)` · `AgentFindings.ReadItem(item)` | The repository by reference. Read-only. |
+| `AgentFindings.HandItemsTo(agent, items)` · `AgentFindings.TakeItemsFrom(agent, items)` | A scoped reference for a helper. |
 | `app.AgentFindings = new AgentFindingsSetup { FileResults = false }` | Switch the filing of results off. |
 
 Each of the first seven is an `[Action]`: list it in a skill's `Tools` with `Actions.Of(…)`.
@@ -61,8 +62,8 @@ osy test kits/work-repositories-agents/tests
 
 - Package: `Osysharp.WorkRepositories.Agents` — it arrives by itself in an app that uses
   [`Osysharp.WorkRepositories`](../work-repositories) and [`Osysharp.Agents`](../agents); or
-  `use Osysharp.WorkRepositories.Agents@2;`
-- Source: [`kits/work-repositories-agents`](.) — `model/Tools.osy`
+  `use Osysharp.WorkRepositories.Agents@3;`
+- Source: [`kits/work-repositories-agents`](.) — `model/AgentFindingsSetup.osy`, `model/AgentFindings.osy`, `model/ItemLine.osy`
 - Uses [`Osysharp.Assignments.Agents`](../assignments-agents) to know which piece of agent work an item came from.
 
 ## Examples
@@ -126,7 +127,7 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
   var a = Opened();
   runas (Cleo) {
     var script = AgentScript.Of(
-      Says.Tool(Actions.Of(RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
+      Says.Tool(Actions.Of(AgentFindings.RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
       Says.HandBack(new Verdict { Safe = false, Why = "Waiting for a second sample." }));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     Assert.True(Analyse(W17()).Done);

@@ -1,0 +1,14 @@
+# restructure.map — written by `osy restructure --apply`: old key -> new key, one line per moved declaration.
+# Read by the deploy and by repository checks that key by name. Keep it until the deployed move has passed them.
+Osysharp.WorkRepositories.Agents.HandItemsTo -> Osysharp.WorkRepositories.Agents.AgentFindings.HandItemsTo
+Osysharp.WorkRepositories.Agents.ListItems -> Osysharp.WorkRepositories.Agents.AgentFindings.ListItems
+Osysharp.WorkRepositories.Agents.NoteItemsDisagree -> Osysharp.WorkRepositories.Agents.AgentFindings.NoteItemsDisagree
+Osysharp.WorkRepositories.Agents.ProposeAction -> Osysharp.WorkRepositories.Agents.AgentFindings.ProposeAction
+Osysharp.WorkRepositories.Agents.ReadItem -> Osysharp.WorkRepositories.Agents.AgentFindings.ReadItem
+Osysharp.WorkRepositories.Agents.RecordCorrespondence -> Osysharp.WorkRepositories.Agents.AgentFindings.RecordCorrespondence
+Osysharp.WorkRepositories.Agents.RecordEvidence -> Osysharp.WorkRepositories.Agents.AgentFindings.RecordEvidence
+Osysharp.WorkRepositories.Agents.RecordFinding -> Osysharp.WorkRepositories.Agents.AgentFindings.RecordFinding
+Osysharp.WorkRepositories.Agents.Recorded -> Osysharp.WorkRepositories.Agents.AgentFindings.Recorded
+Osysharp.WorkRepositories.Agents.TakeItemsFrom -> Osysharp.WorkRepositories.Agents.AgentFindings.TakeItemsFrom
+Osysharp.WorkRepositories.Agents.WhatAnAgentHandsBackIsFiled -> Osysharp.WorkRepositories.Agents.AgentFindings.WhatAnAgentHandsBackIsFiled
+Osysharp.WorkRepositories.Agents.WorkInHand -> Osysharp.WorkRepositories.Agents.AgentFindings.WorkInHand

@@ -51,9 +51,9 @@ public class Verdict {
 /// Judges one sample, and writes down what the readings show.
 public class AnalyseSample : Skill<Sample, Verdict> {
   public override string Description => "Judge whether the sample is safe to drink.";
-  public override List<ActionInfo> Tools => [Actions.Of(Readings), Actions.Of(RecordEvidence), Actions.Of(RecordFinding), Actions.Of(ProposeAction),
-                                            Actions.Of(ListItems), Actions.Of(ReadItem), Actions.Of(NoteItemsDisagree),
-                                            Actions.Of(RecordCorrespondence)];
+  public override List<ActionInfo> Tools => [Actions.Of(Readings), Actions.Of(AgentFindings.RecordEvidence), Actions.Of(AgentFindings.RecordFinding), Actions.Of(AgentFindings.ProposeAction),
+                                            Actions.Of(AgentFindings.ListItems), Actions.Of(AgentFindings.ReadItem), Actions.Of(AgentFindings.NoteItemsDisagree),
+                                            Actions.Of(AgentFindings.RecordCorrespondence)];
   public override string Version => "4";
   // Handed on by another agent, the sample is named by its id.
   public override string HandedSchema() => HandOn.ById("The sample to judge.");
@@ -118,6 +118,6 @@ public AgentOutcome<Verdict> Analyse(Sample sample) {
 }
 
 /// Hand the reviewer one item, and take it back.
-public void AskTheReviewer(RepositoryItem item) { HandItemsTo(Agents.Of<Reviewer>(), [item]); }
-public void ThankTheReviewer(RepositoryItem item) { TakeItemsFrom(Agents.Of<Reviewer>(), [item]); }
+public void AskTheReviewer(RepositoryItem item) { AgentFindings.HandItemsTo(Agents.Of<Reviewer>(), [item]); }
+public void ThankTheReviewer(RepositoryItem item) { AgentFindings.TakeItemsFrom(Agents.Of<Reviewer>(), [item]); }
 

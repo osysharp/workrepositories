@@ -1,0 +1,8 @@
+namespace Osysharp.WorkRepositories.Agents;
+
+/// How this app files what its agents find — `app.AgentFindings = new AgentFindingsSetup { FileResults = false };`.
+[AppSetting("AgentFindings")]
+public class AgentFindingsSetup {
+  /// File the result of every piece of agent work attached to an assignment as a finding in its repository.
+  public bool FileResults = true;
+}

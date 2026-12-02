@@ -1,0 +1,11 @@
+namespace Osysharp.WorkRepositories.Agents;
+
+/// One item as an agent's list shows it: enough to choose what to read, and nothing of its content.
+public class ItemLine {
+  public Guid Id;
+  public string Kind = "";
+  public string Title = "";
+  public string Standing = "";
+  public int Version = 0;
+  public bool HasContributionsToReconcile = false;
+}

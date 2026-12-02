@@ -1,0 +1,89 @@
+# restructure.plan — Osysharp.WorkRepositories.Agents
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins".
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 15 declarations: 12 given a home (0 as instance members, 0 beside their type), 0 tied, 0 with no home, 3 stay.
+# names: 0 renamed, 0 need a name, 12 keep theirs.
+
+## dependents — 4 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../assignments-allocations/tests   app
+../assignments-work-queues/tests   app
+../human-requests-processes/tests  app
+../privacy-agents/tests            app
+
+## docs — 1 page read, 1 osy sample: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+README.md
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# model/Tools.osy:143: HandItemsTo
+# package.osy:5: ListItems
+# package.osy:5: ReadItem
+# package.osy:5: RecordEvidence
+
+## homes — name, kind, home, as; why; how many references name it
+HandItemsTo                  function  -> AgentFindings       static              # pinned · 1 reference in 1 file
+ListItems                    function  -> AgentFindings       static              # pinned · 8 references in 7 files; used by [Action]
+NoteItemsDisagree            function  -> AgentFindings       static              # pinned · 1 reference in 1 file; used by [Action]
+ProposeAction                function  -> AgentFindings       static              # pinned · 1 reference in 1 file; used by [Action]
+ReadItem                     function  -> AgentFindings       static              # pinned · 6 references in 4 files; used by [Action]
+RecordCorrespondence         function  -> AgentFindings       static              # pinned · 2 references in 2 files; used by [Action]
+RecordEvidence               function  -> AgentFindings       static              # pinned · 3 references in 2 files; used by [Action]
+RecordFinding                function  -> AgentFindings       static              # pinned · 5 references in 4 files; used by [Action]
+Recorded                     function  -> AgentFindings       static              # pinned · 4 references in 1 file
+TakeItemsFrom                function  -> AgentFindings       static              # pinned · 1 reference in 1 file
+WhatAnAgentHandsBackIsFiled  function  -> AgentFindings       static              # pinned · used by [On] AssignmentWorkClosed
+WorkInHand                   function  -> AgentFindings       static              # pinned · 1 reference in 1 file
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+AgentFindingsSetup           class     -> model/AgentFindingsSetup.osy # from model/Tools.osy
+AgentFindings                class     -> model/AgentFindings.osy # from model/Tools.osy
+ItemLine                     class     -> model/ItemLine.osy      # from model/Tools.osy
+
+## stays
+AgentFindings                class     # a class with behaviour stays its own type
+AgentFindingsSetup           class     # its full name is a stored key — `Osysharp.WorkRepositories.Agents.AgentFindingsSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+ItemLine                     class     # kept a type of its own: your `keep` line
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads or a caller passes null, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may
+Recorded
+WorkInHand
+
+## pins
+pin HandItemsTo -> AgentFindings
+pin ListItems -> AgentFindings
+pin NoteItemsDisagree -> AgentFindings
+pin ProposeAction -> AgentFindings
+pin ReadItem -> AgentFindings
+pin RecordCorrespondence -> AgentFindings
+pin RecordEvidence -> AgentFindings
+pin RecordFinding -> AgentFindings
+pin Recorded -> AgentFindings
+pin TakeItemsFrom -> AgentFindings
+pin WhatAnAgentHandsBackIsFiled -> AgentFindings
+pin WorkInHand -> AgentFindings
+keep ItemLine
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+HandItemsTo                  AgentFindings.HandItemsTo                  AgentFindings.HandItemsTo
+ListItems                    AgentFindings.ListItems                    AgentFindings.ListItems
+NoteItemsDisagree            AgentFindings.NoteItemsDisagree            AgentFindings.NoteItemsDisagree
+ProposeAction                AgentFindings.ProposeAction                AgentFindings.ProposeAction
+ReadItem                     AgentFindings.ReadItem                     AgentFindings.ReadItem
+RecordCorrespondence         AgentFindings.RecordCorrespondence         AgentFindings.RecordCorrespondence
+RecordEvidence               AgentFindings.RecordEvidence               AgentFindings.RecordEvidence
+RecordFinding                AgentFindings.RecordFinding                AgentFindings.RecordFinding
+Recorded                     AgentFindings.Recorded                     AgentFindings.Recorded
+TakeItemsFrom                AgentFindings.TakeItemsFrom                AgentFindings.TakeItemsFrom
+WhatAnAgentHandsBackIsFiled  AgentFindings.WhatAnAgentHandsBackIsFiled  AgentFindings.WhatAnAgentHandsBackIsFiled
+WorkInHand                   AgentFindings.WorkInHand                   AgentFindings.WorkInHand

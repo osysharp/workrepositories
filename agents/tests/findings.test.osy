@@ -49,8 +49,8 @@ void what_an_agent_writes_down_is_an_item_of_its_own_with_where_it_came_from() {
   runas (Cleo) {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(Readings), SampleArg()),
-      Says.Tool(Actions.Of(RecordEvidence), Write(a, "Readings of W-17", "pH 6.1, lead 14 µg/l", "The lab's instrument log")),
-      Says.Tool(Actions.Of(RecordFinding), Write(a, "Lead is over the limit", "14 µg/l against a limit of 10.", "The readings of W-17")),
+      Says.Tool(Actions.Of(AgentFindings.RecordEvidence), Write(a, "Readings of W-17", "pH 6.1, lead 14 µg/l", "The lab's instrument log")),
+      Says.Tool(Actions.Of(AgentFindings.RecordFinding), Write(a, "Lead is over the limit", "14 µg/l against a limit of 10.", "The readings of W-17")),
       Says.HandBack(new Verdict { Safe = false, Why = "Lead is over the limit." }));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     task = Analyse(W17()).Task;
@@ -108,9 +108,9 @@ void an_agent_reads_the_repository_by_reference_and_only_what_whoever_asked_may(
   // what he may — and a tool handed the note's id is handed nothing.
   runas (Hugo) {
     var script = AgentScript.Of(
-      Says.Tool(Actions.Of(ListItems), "{\"assignment\":\"" + a.ToString() + "\"}"),
-      Says.Tool(Actions.Of(ReadItem), "{\"item\":\"" + method.ToString() + "\"}"),
-      Says.Tool(Actions.Of(ReadItem), "{\"item\":\"" + secret.ToString() + "\"}"),
+      Says.Tool(Actions.Of(AgentFindings.ListItems), "{\"assignment\":\"" + a.ToString() + "\"}"),
+      Says.Tool(Actions.Of(AgentFindings.ReadItem), "{\"item\":\"" + method.ToString() + "\"}"),
+      Says.Tool(Actions.Of(AgentFindings.ReadItem), "{\"item\":\"" + secret.ToString() + "\"}"),
       Says.HandBack(new Verdict { Safe = false, Why = "Lead is over the limit." }));
     List<string> told = [];
     ScriptedAnswer.Stub((model, request) => { told.Add(Scripted.Asked(request)); return script.Answer(model, request); });
@@ -155,7 +155,7 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
   var a = Opened();
   runas (Cleo) {
     var script = AgentScript.Of(
-      Says.Tool(Actions.Of(RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
+      Says.Tool(Actions.Of(AgentFindings.RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
       Says.HandBack(new Verdict { Safe = false, Why = "Waiting for a second sample." }));
     ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
     Assert.True(Analyse(W17()).Done);
@@ -183,7 +183,7 @@ void what_a_piece_handed_on_writes_down_is_traced_to_that_piece_and_each_piece_i
         Says.HandTo<Analyst>(new AnalyseSample(), Says.Row(W17().Id)),
         Says.HandBack(new Verdict { Safe = false, Why = "Lead is over the limit." })))
       .Plays<Analyst>(AgentScript.Of(
-        Says.Tool(Actions.Of(RecordEvidence), Write(a, "Readings of W-17", "pH 6.1, lead 14 µg/l", "The lab's instrument log")),
+        Says.Tool(Actions.Of(AgentFindings.RecordEvidence), Write(a, "Readings of W-17", "pH 6.1, lead 14 µg/l", "The lab's instrument log")),
         Says.HandBack(new Verdict { Safe = false, Why = "Lead is over the limit." })));
     ScriptedAnswer.Stub((model, request) => cast.Answer(model, request));
     var outcome = SignOff(W17());
