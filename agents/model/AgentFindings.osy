@@ -105,7 +105,7 @@ public static class AgentFindings {
       Kind = ItemKind.Finding, Key = "agent-result:" + receipt.Id.ToString(), Title = title + " — result",
       Content = result, ContentType = typed ? "application/json" : "text/plain", DataJson = typed ? result : "",
       Source = new ItemSource {
-        From = $"Handed back by {AgentName(receipt.Agent)}" + (receipt.Skill == "" ? "" : $" for {BareName(receipt.Skill)}"),
+        From = $"Handed back by {Agents.ShortName(receipt.Agent)}" + (receipt.Skill == "" ? "" : $" for {AgentLoop.BareName(receipt.Skill)}"),
         Ref = receipt.Id, RefType = "AgentTask", Agent = receipt.Agent, Skill = receipt.Skill, SkillVersion = receipt.SkillVersion, Task = receipt.Id,
       },
     };

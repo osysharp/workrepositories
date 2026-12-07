@@ -31,7 +31,7 @@ principal Ines => Person.Single(p => p.Email == "ines@waterlab.example");
 Sample W17() { return Sample.Single(s => s.Code == "W-17"); }
 
 /// Cleo opens the analysis. Answers the assignment's id.
-Guid Opened() {
+Guid OpenedItem() {
   Guid id = Guid.Empty;
   runas (Cleo) { id = OpenAnalysis(W17()).Id; }
   return id;
@@ -44,7 +44,7 @@ string Write(Guid a, string title, string content, string source) {
 
 [Test(Lab)]
 void what_an_agent_writes_down_is_an_item_of_its_own_with_where_it_came_from() {
-  var a = Opened();
+  var a = OpenedItem();
   Guid task = Guid.Empty;
   runas (Cleo) {
     var script = AgentScript.Of(
@@ -58,7 +58,7 @@ void what_an_agent_writes_down_is_an_item_of_its_own_with_where_it_came_from() {
   Background.Settle();
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
-    var work = WorkOf(analysis, "analyse")!;
+    var work = analysis.WorkKeyed("analyse")!;
     // The evidence: the agent's own, written with a tool, traced to the piece of work it was written in.
     var evidence = ItemsOf(analysis, ItemKind.Evidence).Single();
     Assert.Equal(ContributorKind.Actor, evidence.AddedAs);
@@ -91,13 +91,13 @@ void what_an_agent_writes_down_is_an_item_of_its_own_with_where_it_came_from() {
 
 [Test(Lab)]
 void an_agent_reads_the_repository_by_reference_and_only_what_whoever_asked_may() {
-  var a = Opened();
+  var a = OpenedItem();
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
     AddItem(analysis, new NewItem { Kind = ItemKind.Document, Key = "method", Title = "Method note", Content = "Lead above 10 µg/l fails." });
     AddItem(analysis, new NewItem { Kind = ItemKind.Input, Key = "private", Title = "Cleo's private note", Content = "The client is impatient.", Restricted = true });
   }
-  runas (Ines) { AddParticipant(Assignment.Single(x => x.Id == a), Hugo, ParticipantRole.Contributor); }
+  runas (Ines) { Assignment.Single(x => x.Id == a).Involve(Hugo, ParticipantRole.Contributor); }
   Guid method = Guid.Empty;
   Guid secret = Guid.Empty;
   runas (Cleo) {
@@ -125,7 +125,7 @@ void an_agent_reads_the_repository_by_reference_and_only_what_whoever_asked_may(
 
 [Test(Lab)]
 void an_item_is_handed_to_a_helper_by_reference_and_taken_back() {
-  var a = Opened();
+  var a = OpenedItem();
   Guid method = Guid.Empty;
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
@@ -146,13 +146,13 @@ void an_item_is_handed_to_a_helper_by_reference_and_taken_back() {
   runas (Reviewer) { reads = RepositoryItem.Count(); }
   Assert.Equal(0, reads);
   // Only whoever is in charge of the analysis hands its items on.
-  runas (Ines) { AddParticipant(Assignment.Single(x => x.Id == a), Hugo, ParticipantRole.Contributor); }
+  runas (Ines) { Assignment.Single(x => x.Id == a).Involve(Hugo, ParticipantRole.Contributor); }
   runas (Hugo) { Assert.Throws<NotAuthorized>(() => AskTheReviewer(RepositoryItem.Single(i => i.Id == method))); }
 }
 
 [Test(Lab)]
 void a_message_an_agent_records_is_correspondence_of_its_own() {
-  var a = Opened();
+  var a = OpenedItem();
   runas (Cleo) {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(AgentFindings.RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
@@ -169,13 +169,13 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
     var v = CurrentOf(letter);
     Assert.Equal("Sent by mail", v.From);
     Assert.Equal("RecordCorrespondence", v.Tool);
-    Assert.Equal(WorkOf(analysis, "analyse")!.Id, v.SourceRef);
+    Assert.Equal(analysis.WorkKeyed("analyse")!.Id, v.SourceRef);
   }
 }
 
 [Test(Lab)]
 void what_a_piece_handed_on_writes_down_is_traced_to_that_piece_and_each_piece_is_filed() {
-  var a = Opened();
+  var a = OpenedItem();
   Guid top = Guid.Empty;
   runas (Cleo) {
     var cast = AgentCast.Of()

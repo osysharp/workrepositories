@@ -96,7 +96,7 @@ public class HeadAnalyst : Agent {
 
 /// Put the head analyst on a sample's analysis, and have it sign the analysis off.
 public AgentOutcome<Verdict> SignOff(Sample sample) {
-  AddParticipant(sample.Analysis!, Agents.Of<HeadAnalyst>().Actor, ParticipantRole.Assignee);
+  sample.Analysis!.Involve(Agents.Of<HeadAnalyst>().Actor, ParticipantRole.Assignee);
   UnitOfWork.Commit();
   return await AssignedWork.Do(sample.Analysis!, Agents.Of<HeadAnalyst>(), new SignOffSample(), sample, key: "sign-off",
                                about: "Sign sample " + sample.Code + " off");
@@ -104,7 +104,7 @@ public AgentOutcome<Verdict> SignOff(Sample sample) {
 
 /// Open a sample's analysis, with the analyst on it.
 public Assignment OpenAnalysis(Sample sample) {
-  var a = OpenAssignment(new NewAssignment {
+  var a = Assignment.Open(new NewAssignment {
     Title = "Analyse sample " + sample.Code, Goal = "We know whether sample " + sample.Code + " is safe to drink.",
     Criteria = ["A verdict is on file"], Assignees = [Agents.Of<Analyst>().Actor],
   });

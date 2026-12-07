@@ -83,7 +83,7 @@ using Waterlab;
 
 [Test(Lab)]
 void an_item_is_handed_to_a_helper_by_reference_and_taken_back() {
-  var a = Opened();
+  var a = OpenedItem();
   Guid method = Guid.Empty;
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
@@ -104,7 +104,7 @@ void an_item_is_handed_to_a_helper_by_reference_and_taken_back() {
   runas (Reviewer) { reads = RepositoryItem.Count(); }
   Assert.Equal(0, reads);
   // Only whoever is in charge of the analysis hands its items on.
-  runas (Ines) { AddParticipant(Assignment.Single(x => x.Id == a), Hugo, ParticipantRole.Contributor); }
+  runas (Ines) { Assignment.Single(x => x.Id == a).Involve(Hugo, ParticipantRole.Contributor); }
   runas (Hugo) { Assert.Throws<NotAuthorized>(() => AskTheReviewer(RepositoryItem.Single(i => i.Id == method))); }
 }
 ```
@@ -124,7 +124,7 @@ using Waterlab;
 
 [Test(Lab)]
 void a_message_an_agent_records_is_correspondence_of_its_own() {
-  var a = Opened();
+  var a = OpenedItem();
   runas (Cleo) {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(AgentFindings.RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
@@ -141,7 +141,7 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
     var v = CurrentOf(letter);
     Assert.Equal("Sent by mail", v.From);
     Assert.Equal("RecordCorrespondence", v.Tool);
-    Assert.Equal(WorkOf(analysis, "analyse")!.Id, v.SourceRef);
+    Assert.Equal(analysis.WorkKeyed("analyse")!.Id, v.SourceRef);
   }
 }
 ```
