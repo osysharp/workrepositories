@@ -7,7 +7,7 @@
 //       Source = new ItemSource { From = "The carrier's tracking page", Tool = "TrackParcel" },
 //     });
 //     ReviseItem(scan, "…scanned again at 14:40, out for delivery.", basedOn: 1, note: "A second scan");
-//     MeetWith(CriterionOf(a, "delivered-or-refunded"), scan, "The carrier's scan shows it delivered");
+//     MeetWith(a.CriterionKeyed("delivered-or-refunded"), scan, "The carrier's scan shows it delivered");
 //
 // ⚑ AN ITEM IS NEVER OVERWRITTEN. Changing one adds a version, and the version says who or what wrote it — a person,
 //   an agent's own account, or the app itself — and what it was read from. Two contributors who both started from the
@@ -21,8 +21,8 @@
 //   long it is kept. A restricted item is read by whoever added it and by the people the kind — or the item — was
 //   opened to; everything else is read by whoever is on the assignment.
 package Osysharp.WorkRepositories {
-  version     "1.4.0";
-  minPlatform "0.17.0";
+  version     "1.5.0";
+  minPlatform "0.28.0";
   summary     "the shared repository of an assignment: evidence, correspondence, findings, documents, proposals, decisions and deliverables as typed items — each version kept with who or what added it and from what source, concurrent contributions kept side by side, standings and visible disagreements, access and retention per kind, items opened one by one to somebody who is not on the assignment.";
 
   model "model/**/*.osy";
@@ -32,7 +32,7 @@ package Osysharp.WorkRepositories {
   personal Identity;
   personal Content;
   // The assignment a repository belongs to, and who is on it.
-  use Osysharp.Assignments@2;
+  use Osysharp.Assignments@3;
   use Osysharp.Identity@0;
   // A version may be a file.
   use Osysharp.Storage;

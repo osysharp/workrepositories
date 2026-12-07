@@ -68,9 +68,9 @@ void whoever_is_in_charge_erases_an_item_and_only_the_records_officer_erases_fro
   runas (Rut) {
     Assert.Equal("", CurrentOf(Item(cv)).Content);
     Assert.Contains("Application: S. Lind", ActivityText(Hire(hire)));
-    Assert.Denied(() => EraseWordsFromActivity(Hire(hire), ["Application: S. Lind"], "an item that was erased", "Tidying up."));
+    Assert.Denied(() => AssignmentActivity.EraseWords(Hire(hire), ["Application: S. Lind"], "an item that was erased", "Tidying up."));
   }
-  runas (Otto) { Assert.Equal(1, EraseWordsFromActivity(Hire(hire), ["Application: S. Lind"], "an item that was erased", "The item it named was erased.")); }
+  runas (Otto) { Assert.Equal(1, AssignmentActivity.EraseWords(Hire(hire), ["Application: S. Lind"], "an item that was erased", "The item it named was erased.")); }
   runas (Rut) { Assert.DoesNotContain("Lind", ActivityText(Hire(hire))); }
 }
 

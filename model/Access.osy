@@ -37,7 +37,7 @@ public void OpenKindTo(Assignment a, ItemKind kind, Principal person) {
   RequireInChargeOfRepository(a, "open a kind of item to somebody");
   if (RepositoryShare.Any(s => s.Assignment == a && s.Item == null && s.Kind == kind && s.Person == person)) { return; }
   new RepositoryShare { Assignment = a, Kind = kind, Person = person, By = Contributor() };
-  NoteActivity(a, ActivityKind.Note, $"{KindWords(kind)} items were opened to {NameOf(person)}.");
+  a.NoteActivity(ActivityKind.Note, $"{KindWords(kind)} items were opened to {AssignmentWords.NameOf(person)}.");
 }
 
 /// Close a kind to a person again.
@@ -45,7 +45,7 @@ public void OpenKindTo(Assignment a, ItemKind kind, Principal person) {
 public void CloseKindTo(Assignment a, ItemKind kind, Principal person) {
   RequireInChargeOfRepository(a, "close a kind of item to somebody");
   foreach (var s in RepositoryShare.Where(s => s.Assignment == a && s.Item == null && s.Kind == kind && s.Person == person).ToList()) { s.Delete(); }
-  NoteActivity(a, ActivityKind.Note, $"{KindWords(kind)} items were closed to {NameOf(person)}.");
+  a.NoteActivity(ActivityKind.Note, $"{KindWords(kind)} items were closed to {AssignmentWords.NameOf(person)}.");
 }
 
 /// ⭐ OPEN ONE ITEM to one person — on the assignment or not. They read that item and its versions, and nothing else
@@ -57,7 +57,7 @@ public void OpenItemTo(RepositoryItem item, Principal person) {
   RequireInChargeOfRepository(item.Assignment, "open an item to somebody");
   if (RepositoryShare.Any(s => s.Item == item && s.Person == person)) { return; }
   new RepositoryShare { Assignment = item.Assignment, Kind = item.Kind, Item = item, Person = person, By = Contributor() };
-  NoteActivity(item.Assignment, ActivityKind.Note, (item.Restricted ? "A restricted item" : "“" + item.Title + "”") + $" was opened to {NameOf(person)}.");
+  item.Assignment.NoteActivity(ActivityKind.Note, (item.Restricted ? "A restricted item" : "“" + item.Title + "”") + $" was opened to {AssignmentWords.NameOf(person)}.");
 }
 
 /// Close an item to a person again: their next read finds nothing.
@@ -65,7 +65,7 @@ public void OpenItemTo(RepositoryItem item, Principal person) {
 public void CloseItemTo(RepositoryItem item, Principal person) {
   RequireInChargeOfRepository(item.Assignment, "close an item to somebody");
   foreach (var s in RepositoryShare.Where(s => s.Item == item && s.Person == person).ToList()) { s.Delete(); }
-  NoteActivity(item.Assignment, ActivityKind.Note, (item.Restricted ? "A restricted item" : "“" + item.Title + "”") + $" was closed to {NameOf(person)}.");
+  item.Assignment.NoteActivity(ActivityKind.Note, (item.Restricted ? "A restricted item" : "“" + item.Title + "”") + $" was closed to {AssignmentWords.NameOf(person)}.");
 }
 
 /// Make one item restricted, or open it to everybody on the assignment again. Whoever is in charge of the
@@ -79,11 +79,11 @@ public void RestrictItem(RepositoryItem item, bool restricted) {
   // …and a disagreement it is part of is read by whoever may now read both sides.
   foreach (var d in RepositoryDisagreement.Where(d => d.First == item).ToList()) { d.FirstRestricted = restricted; }
   foreach (var d in RepositoryDisagreement.Where(d => d.Second == item).ToList()) { d.SecondRestricted = restricted; }
-  NoteActivity(item.Assignment, ActivityKind.Note, restricted ? "An item was restricted." : $"“{item.Title}” is open to everybody on the assignment.");
+  item.Assignment.NoteActivity(ActivityKind.Note, restricted ? "An item was restricted." : $"“{item.Title}” is open to everybody on the assignment.");
 }
 
 void RequireInChargeOfRepository(Assignment a, string what) {
-  if (InChargeOf(a)) { return; }
+  if (a.CallerIsInCharge()) { return; }
   throw new NotAuthorized($"Only whoever is in charge of “{a.Title}” may {what}.");
 }
 
@@ -151,9 +151,9 @@ public void EraseItem(RepositoryItem item, string why) {
   // The assignment's activity named it when it was added, revised or opened to somebody: its title comes out of
   // those lines — when whoever is erasing may erase from an assignment's activity (the app itself, in a privacy
   // request or a retention sweep, or a person the app's `ErasesAssignments` admits).
-  if (MayEraseAssignments()) {
-    if (title.Trim().Length >= 2) { EraseWordsFromActivity(item.Assignment, [title], "an item that was erased", why.Trim()); }
-    if (said.Count > 0) { EraseWordsFromActivity(item.Assignment, said, "(erased)", why.Trim()); }
+  if (Assignment.CallerMayErase()) {
+    if (title.Trim().Length >= 2) { AssignmentActivity.EraseWords(item.Assignment, [title], "an item that was erased", why.Trim()); }
+    if (said.Count > 0) { AssignmentActivity.EraseWords(item.Assignment, said, "(erased)", why.Trim()); }
   }
   item.Title = KindWords(item.Kind) + " (erased)";
   item.ErasedAt = DateTime.UtcNow;
@@ -165,7 +165,7 @@ public void EraseItem(RepositoryItem item, string why) {
 /// An erasure is on the assignment's record, whoever did it.
 [On, Order(10)]
 internal void AnErasureIsOnTheAssignmentsRecord(RepositoryItemErased e) {
-  NoteActivity(e.Item.Assignment, ActivityKind.Note, $"An item was erased: {e.Why}");
+  e.Item.Assignment.NoteActivity(ActivityKind.Note, $"An item was erased: {e.Why}");
 }
 
 /// Erase everything that has outlived its time, and answer how many items that was. Run it from a schedule of the

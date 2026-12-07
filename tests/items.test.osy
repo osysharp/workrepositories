@@ -65,10 +65,10 @@ void what_an_actor_and_the_app_itself_add_says_so() {
 
     // The hire completes; the app files the outcome itself — and that item says nobody added it.
     var a = Hire(hire);
-    MeetCriterion(a.Criteria.Single(c => c.Position == 1), "Agreed with Hanna");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 2), "Ivo and Lena both wrote theirs");
-    MeetCriterion(a.Criteria.Single(c => c.Position == 3), "Offer accepted");
-    CompleteAssignment(a, "M. Okafor starts on 1 May.");
+    a.Criteria.Single(c => c.Position == 1).Meet("Agreed with Hanna");
+    a.Criteria.Single(c => c.Position == 2).Meet("Ivo and Lena both wrote theirs");
+    a.Criteria.Single(c => c.Position == 3).Meet("Offer accepted");
+    a.Complete("M. Okafor starts on 1 May.");
   }
   Background.Settle();
   runas (Rut) {
@@ -139,7 +139,7 @@ void two_contributors_update_one_repository_item_and_neither_is_lost() {
     Assert.Equal("Okafor: strong on rollouts. Led two migrations herself.", versions[2].Content);
     Assert.Equal(1, versions[2].BasedOn);
     Assert.Contains("“Panel notes” has a contribution to reconcile: version 3 was written from version 1, and version 2 stands.",
-                    ActivityOf(Hire(hire)).Select(l => l.Said).ToList());
+                    Hire(hire).RecentActivity().Select(l => l.Said).ToList());
 
     // Somebody reconciles: one version that takes from both. All four versions are in the item's history.
     Assert.Throws<ValidationException>(() => ReconcileItem(Item(notes), keep: 2, why: ""));
@@ -249,8 +249,8 @@ void a_disagreement_stays_open_until_a_decision_settles_it() {
     Assert.Equal(decision.Id, settled.Resolution!.Id);
     Assert.Equal(Hanna.Id, settled.ResolvedBy!.Id);
     Assert.Equal(ItemStanding.Accepted, Item(decision.Id).Standing);
-    Assert.Equal("A disagreement was settled: A third interview will settle the cutover question.", ActivityOf(Hire(hire))[0].Said);
-    Assert.True(ActivityOf(Hire(hire))[0].Progress);
+    Assert.Equal("A disagreement was settled: A third interview will settle the cutover question.", Hire(hire).RecentActivity()[0].Said);
+    Assert.True(Hire(hire).RecentActivity()[0].Progress);
   }
 }
 

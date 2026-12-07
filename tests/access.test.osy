@@ -42,8 +42,8 @@ void a_restricted_kind_is_read_by_whoever_added_it_and_whoever_it_was_opened_to(
   runas (Hanna) {
     Assert.Equal(0, ItemsOf(Hire(hire), ItemKind.Finding).Count);
     // What the hire's activity says about it gives nothing away.
-    Assert.Equal(2, ActivityOf(Hire(hire)).Count(l => l.Said == "Finding added (restricted)."));
-    Assert.False(ActivityOf(Hire(hire)).Any(l => l.Said.Contains("Okafor")));
+    Assert.Equal(2, Hire(hire).RecentActivity().Count(l => l.Said == "Finding added (restricted)."));
+    Assert.False(Hire(hire).RecentActivity().Any(l => l.Said.Contains("Okafor")));
   }
   // The recruiter owns the hire, and opens the feedback to the hiring manager — and only to her.
   runas (Ivo) { Assert.Throws<NotAuthorized>(() => OpenKindTo(Hire(hire), ItemKind.Finding, Ivo)); }
@@ -96,7 +96,7 @@ void whoever_is_taken_off_the_assignment_reads_and_adds_nothing_more() {
   Guid role = Guid.Empty;
   runas (Rut) { role = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "The role", Content = "Senior consultant." }).Id; }
   runas (Ivo) { ReviseItem(Item(role), new ItemRevision { Content = "Senior consultant, remote." }, basedOn: 1); }
-  runas (Rut) { RemoveParticipant(Hire(hire), Ivo); }
+  runas (Rut) { AssignmentParticipant.Dismiss(Hire(hire), Ivo); }
   runas (Ivo) {
     Assert.Equal(0, RepositoryItem.Count());
     Assert.Equal(0, RepositoryItemVersion.Count());
@@ -116,7 +116,7 @@ void an_observer_reads_the_repository_and_adds_nothing() {
   runas (Rut) {
     role = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "The role", Content = "Senior consultant." }).Id;
     range = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "Salary range", Content = "80–95k." }).Id;
-    AddParticipant(Hire(hire), Pia, ParticipantRole.Observer);
+    Hire(hire).Involve(Pia, ParticipantRole.Observer);
   }
   runas (Pia) {
     Assert.Equal("Senior consultant.", CurrentOf(Item(role)).Content);
@@ -179,8 +179,8 @@ void each_kind_is_kept_as_long_as_the_app_says() {
   TestClock.Set(new DateTime(2026, 4, 1, 12, 0, 0));
   runas (Rut) {
     var a = Hire(hire);
-    foreach (var c in a.Criteria.ToList()) { MeetCriterion(c, "Done"); }
-    CompleteAssignment(a, "M. Okafor starts on 1 May.");
+    foreach (var c in a.Criteria.ToList()) { c.Meet("Done"); }
+    a.Complete("M. Okafor starts on 1 May.");
   }
   Background.Settle();
   runas (Rut) {
@@ -196,7 +196,7 @@ void each_kind_is_kept_as_long_as_the_app_says() {
   Background.Settle();
   runas (Rut) {
     // It is on the hire's record, though the records officer is not on the hire.
-    Assert.Equal("An item was erased: It was kept as long as its kind is.", ActivityOf(Hire(hire))[0].Said);
+    Assert.Equal("An item was erased: It was kept as long as its kind is.", Hire(hire).RecentActivity()[0].Said);
     var erased = Item(letter);
     Assert.NotNull(erased.ErasedAt);
     Assert.Equal("Correspondence (erased)", erased.Title);
@@ -227,13 +227,13 @@ void reopening_the_assignment_stops_the_clock() {
   runas (Rut) {
     cv = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years…" }).Id;
     var a = Hire(hire);
-    foreach (var c in a.Criteria.ToList()) { MeetCriterion(c, "Done"); }
-    CompleteAssignment(a, "M. Okafor accepted.");
+    foreach (var c in a.Criteria.ToList()) { c.Meet("Done"); }
+    a.Complete("M. Okafor accepted.");
   }
   Background.Settle();
   runas (Rut) { Assert.NotNull(Item(cv).RetainUntil); }
   // She withdraws; the hire is opened again, and the applications are needed again.
-  runas (Hanna) { ReopenAssignment(Hire(hire), "The candidate withdrew."); }
+  runas (Hanna) { Hire(hire).Reopen("The candidate withdrew."); }
   Background.Settle();
   runas (Rut) { Assert.Null(Item(cv).RetainUntil); }
 }

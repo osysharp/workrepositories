@@ -40,21 +40,21 @@ public class Screener {
 
 /// Open the hire.
 public Assignment OpenHire(string role, Person recruiter, List<Person> interviewers) {
-  var hire = OpenAssignment(new NewAssignment {
+  var hire = Assignment.Open(new NewAssignment {
     Title = "Hire: " + role,
     Goal = "A " + role + " has accepted our offer.",
     Criteria = ["The role is agreed", "Two interviewers have given feedback", "The hiring decision is recorded"],
     Owner = recruiter,
   });
-  foreach (var who in interviewers) { AddParticipant(hire, who, ParticipantRole.Contributor); }
-  AddParticipant(hire, Actor.Of<Screener>(), ParticipantRole.Assignee);
+  foreach (var who in interviewers) { hire.Involve(who, ParticipantRole.Contributor); }
+  hire.Involve(Actor.Of<Screener>(), ParticipantRole.Assignee);
   return hire;
 }
 
 /// An interviewer's feedback on a candidate.
 public RepositoryItem GiveFeedback(Assignment hire, string candidate, string feedback) {
   return AddItem(hire, new NewItem {
-    Kind = ItemKind.Finding, Title = NameOf(Session.CurrentUser) + "'s feedback on " + candidate, Content = feedback,
+    Kind = ItemKind.Finding, Title = AssignmentWords.NameOf(Session.CurrentUser) + "'s feedback on " + candidate, Content = feedback,
     Source = new ItemSource { From = "An interview" },
   });
 }

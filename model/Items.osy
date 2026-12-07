@@ -66,6 +66,12 @@ public entity RepositoryItem {
   [ForeignKey(Item)] RepositoryItemVersion[] Versions;
 
   security {
+    // SECURITY-INVARIANT(repository-items-are-read-as-their-kind-allows): an item and every version of it (the same
+    // lines on `RepositoryItemVersion`) are read by whoever is on the assignment when it is not restricted; a
+    // restricted one by whoever added it and whoever its kind or the item was opened to; an item opened by itself, by
+    // that person, on the assignment or not. A disagreement is read only by whoever reads both items it is about.
+    // Guarded by tests/access.test.osy `a_restricted_kind_is_read_by_whoever_added_it_and_whoever_it_was_opened_to`,
+    // `one_item_is_opened_to_somebody_who_is_not_on_the_assignment_and_nothing_else_is`.
     // Whoever is on the assignment reads what is not restricted; a restricted item is read by whoever added it and
     // by whoever its kind was opened to.
     allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user)
@@ -160,6 +166,11 @@ public entity RepositoryItemVersion {
     allow create when OverseesAssignments || ManagesWorkRepositories;
     allow update when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
     allow update when OverseesAssignments || ManagesWorkRepositories;
+    // SECURITY-INVARIANT(repository-versions-are-never-overwritten): a version is written once, by the kit, with who or
+    // what wrote it read from who is acting (`Contributor`), never taken from the caller; a change is another version
+    // (unique per item and number, `Latest` a concurrency check), and only erasing empties one. Guarded by
+    // tests/items.test.osy `changing_an_item_adds_a_version_and_overwrites_nothing`,
+    // `two_contributors_update_one_repository_item_and_neither_is_lost`, `what_an_actor_and_the_app_itself_add_says_so`.
     deny create except via AddItem, ReviseItem, ReconcileItem;
     deny update Content, Data, File, Note, From except via EraseItem;
     deny update By, ItemAddedBy except via TakeContributorOffRepositories;
@@ -241,8 +252,8 @@ public RepositoryItem AddItem(Assignment a, NewItem what) {
   };
   // The line on the assignment never says more than everybody on it may read.
   var said = restricted ? $"{KindWords(what.Kind)} added (restricted)." : $"{KindWords(what.Kind)} added: {item.Title}";
-  if (a.State == AssignmentState.Open && IsProgress(what.Kind)) { NoteProgress(a, said, item.Id, "RepositoryItem"); }
-  else { NoteActivity(a, ActivityKind.Note, said); }
+  if (a.State == AssignmentState.Open && IsProgress(what.Kind)) { a.NoteProgress(said, item.Id, "RepositoryItem"); }
+  else { a.NoteActivity(ActivityKind.Note, said); }
   Raise(new RepositoryItemAdded { Item = item });
   return item;
 }
@@ -314,7 +325,7 @@ public RepositoryItemVersion ReviseItem(RepositoryItem item, ItemRevision change
     Tool = change.Source.Tool, Task = change.Source.Task,
   };
   var name = item.Restricted ? "A restricted item" : "“" + item.Title + "”";
-  NoteActivity(item.Assignment, ActivityKind.Note, beside
+  item.Assignment.NoteActivity(ActivityKind.Note, beside
     ? $"{name} has a contribution to reconcile: version {number} was written from version {basedOn}, and version {item.Current} stands."
     : $"{name} was revised (version {number})" + (version.Note == "" ? "." : ": " + version.Note));
   if (beside) { Raise(new RepositoryItemContested { Item = item, Version = number }); }
@@ -349,7 +360,7 @@ public RepositoryItemVersion ReconcileItem(RepositoryItem item, int keep, string
   item.Current = stands.Number;
   item.Unreconciled = 0;
   var name = item.Restricted ? "A restricted item" : "“" + item.Title + "”";
-  NoteActivity(item.Assignment, ActivityKind.Note, $"{name} was reconciled: version {stands.Number} stands. {why.Trim()}");
+  item.Assignment.NoteActivity(ActivityKind.Note, $"{name} was reconciled: version {stands.Number} stands. {why.Trim()}");
   return stands;
 }
 

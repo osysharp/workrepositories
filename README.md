@@ -13,7 +13,7 @@ var scan = AddItem(a, new NewItem {
 });
 
 ReviseItem(scan, new ItemRevision { Content = "…released on 9 March.", Note = "A second scan" }, basedOn: 1);
-MeetWith(CriterionOf(a, "resolved"), scan, "The carrier's scan shows it delivered");
+MeetWith(a.CriterionKeyed("resolved"), scan, "The carrier's scan shows it delivered");
 ```
 
 ![A hire's repository on the assignment's page: seven items, one waiting to be reconciled, a disagreement nobody has settled](docs/repository-on-assignment-wide.png)
@@ -167,8 +167,8 @@ void a_disagreement_about_restricted_items_is_read_only_by_whoever_reads_both() 
   runas (Ivo) {
     Assert.Equal(0, RepositoryDisagreement.Count());
     Assert.Equal(0, OpenDisagreements(Hire(hire)).Count);
-    Assert.False(ActivityOf(Hire(hire)).Any(l => l.Said.Contains("cutover")));
-    Assert.Contains("A disagreement between two items was recorded.", ActivityOf(Hire(hire)).Select(l => l.Said).ToList());
+    Assert.False(Hire(hire).RecentActivity().Any(l => l.Said.Contains("cutover")));
+    Assert.Contains("A disagreement between two items was recorded.", Hire(hire).RecentActivity().Select(l => l.Said).ToList());
   }
   runas (Lena) { Assert.Equal(0, RepositoryDisagreement.Count()); }
   // The recruiter oversees every hire, and was not given the feedback either.
@@ -199,9 +199,9 @@ void whoever_is_in_charge_erases_an_item_and_only_the_records_officer_erases_fro
   runas (Rut) {
     Assert.Equal("", CurrentOf(Item(cv)).Content);
     Assert.Contains("Application: S. Lind", ActivityText(Hire(hire)));
-    Assert.Denied(() => EraseWordsFromActivity(Hire(hire), ["Application: S. Lind"], "an item that was erased", "Tidying up."));
+    Assert.Denied(() => AssignmentActivity.EraseWords(Hire(hire), ["Application: S. Lind"], "an item that was erased", "Tidying up."));
   }
-  runas (Otto) { Assert.Equal(1, EraseWordsFromActivity(Hire(hire), ["Application: S. Lind"], "an item that was erased", "The item it named was erased.")); }
+  runas (Otto) { Assert.Equal(1, AssignmentActivity.EraseWords(Hire(hire), ["Application: S. Lind"], "an item that was erased", "The item it named was erased.")); }
   runas (Rut) { Assert.DoesNotContain("Lind", ActivityText(Hire(hire))); }
 }
 ```

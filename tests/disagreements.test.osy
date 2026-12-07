@@ -21,8 +21,8 @@ void a_disagreement_about_restricted_items_is_read_only_by_whoever_reads_both() 
   runas (Ivo) {
     Assert.Equal(0, RepositoryDisagreement.Count());
     Assert.Equal(0, OpenDisagreements(Hire(hire)).Count);
-    Assert.False(ActivityOf(Hire(hire)).Any(l => l.Said.Contains("cutover")));
-    Assert.Contains("A disagreement between two items was recorded.", ActivityOf(Hire(hire)).Select(l => l.Said).ToList());
+    Assert.False(Hire(hire).RecentActivity().Any(l => l.Said.Contains("cutover")));
+    Assert.Contains("A disagreement between two items was recorded.", Hire(hire).RecentActivity().Select(l => l.Said).ToList());
   }
   runas (Lena) { Assert.Equal(0, RepositoryDisagreement.Count()); }
   // The recruiter oversees every hire, and was not given the feedback either.

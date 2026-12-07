@@ -54,11 +54,11 @@ internal void SettleItem(RepositoryItem item, ItemStanding standing, string why,
   var name = item.Restricted ? "A restricted item" : "“" + item.Title + "”";
   var word = standing == ItemStanding.Accepted ? "was accepted" : standing == ItemStanding.Rejected ? "was rejected"
            : standing == ItemStanding.Superseded ? "was superseded" : "is back to unverified";
-  NoteActivity(item.Assignment, ActivityKind.Note, $"{name} {word}" + (item.StandingWhy == "" ? "." : ": " + item.StandingWhy));
+  item.Assignment.NoteActivity(ActivityKind.Note, $"{name} {word}" + (item.StandingWhy == "" ? "." : ": " + item.StandingWhy));
 }
 
 void RequireMaySettle(RepositoryItem item, string what) {
-  if (InChargeOf(item.Assignment)) { return; }
+  if (item.Assignment.CallerIsInCharge()) { return; }
   throw new NotAuthorized($"Only whoever is in charge of “{item.Assignment.Title}” may {what}.");
 }
 
@@ -81,7 +81,7 @@ public void MeetWith(AssignmentCriterion criterion, RepositoryItem item, string 
   if (item.ErasedAt != null || item.Standing == ItemStanding.Rejected || item.Standing == ItemStanding.Superseded) {
     throw new RepositoryRefused($"“{item.Title}” is {StandingWords(item)}, and meets nothing.");
   }
-  MeetCriterion(criterion, metBy, evidence: item.Id, evidenceType: "RepositoryItem");
+  criterion.Meet(metBy, evidence: item.Id, evidenceType: "RepositoryItem");
 }
 
 string StandingWords(RepositoryItem item) {
@@ -157,7 +157,7 @@ public RepositoryDisagreement NoteDisagreement(RepositoryItem first, RepositoryI
     FirstAddedBy = first.AddedBy, SecondAddedBy = second.AddedBy,
   };
   // What it is about is said on the assignment only when both sides are everybody's to read.
-  NoteActivity(first.Assignment, ActivityKind.Note, first.Restricted || second.Restricted
+  first.Assignment.NoteActivity(ActivityKind.Note, first.Restricted || second.Restricted
     ? "A disagreement between two items was recorded." : $"A disagreement was recorded: {d.About}");
   Raise(new RepositoryDisagreementRaised { Disagreement = d });
   return d;
@@ -169,7 +169,7 @@ public RepositoryDisagreement NoteDisagreement(RepositoryItem first, RepositoryI
 [Server, Authorize(IsAuthenticated)]
 public void ResolveDisagreement(RepositoryDisagreement disagreement, RepositoryItem decision, string how) {
   if (disagreement.ResolvedAt != null) { return; }
-  if (!InChargeOf(disagreement.Assignment)) {
+  if (!disagreement.Assignment.CallerIsInCharge()) {
     throw new NotAuthorized($"Only whoever is in charge of “{disagreement.Assignment.Title}” may settle a disagreement on it.");
   }
   if (decision.Kind != ItemKind.Decision || decision.Assignment != disagreement.Assignment) {
@@ -181,7 +181,7 @@ public void ResolveDisagreement(RepositoryDisagreement disagreement, RepositoryI
   disagreement.ResolvedBy = Contributor();
   disagreement.ResolvedAt = DateTime.UtcNow;
   if (decision.Standing != ItemStanding.Accepted) { SettleItem(decision, ItemStanding.Accepted, "It settled a disagreement.", null); }
-  NoteProgress(disagreement.Assignment, disagreement.FirstRestricted || disagreement.SecondRestricted || decision.Restricted
+  disagreement.Assignment.NoteProgress(disagreement.FirstRestricted || disagreement.SecondRestricted || decision.Restricted
     ? "A disagreement was settled by a decision." : $"A disagreement was settled: {disagreement.ResolvedHow}", decision.Id, "RepositoryItem");
 }
 

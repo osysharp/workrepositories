@@ -77,8 +77,8 @@ string TitleOrHidden(RepositoryItem? item) { return item == null ? "an item you 
 /// for a person or an actor who has since been taken off it.
 public string ByWords(Principal? who, ContributorKind how) {
   if (how == ContributorKind.System) { return "The app"; }
-  if (who == null) { return FormerPersonWords(); }
-  return how == ContributorKind.Actor ? NameOf(who) + " (actor)" : NameOf(who);
+  if (who == null) { return AssignmentWords.FormerPerson(); }
+  return how == ContributorKind.Actor ? AssignmentWords.NameOf(who) + " (actor)" : AssignmentWords.NameOf(who);
 }
 
 /// One version as an item's page shows it.
@@ -121,7 +121,7 @@ public ItemSheet? ItemSheetOf(Guid item) {
   if (found == null) { return null; }
   var i = found!;
   var sheet = new ItemSheet {
-    Item = RowOf(i), Assignment = i.Assignment.Id, StandingWhy = i.StandingWhy, StandingBy = i.StandingBy == null ? "" : NameOf(i.StandingBy),
+    Item = RowOf(i), Assignment = i.Assignment.Id, StandingWhy = i.StandingWhy, StandingBy = i.StandingBy == null ? "" : AssignmentWords.NameOf(i.StandingBy),
     SupersededBy = i.SupersededBy == null ? "" : i.SupersededBy!.Title, ErasedWhy = i.ErasedWhy, RetainUntil = i.RetainUntil,
   };
   foreach (var v in VersionsOf(i)) {
@@ -138,10 +138,10 @@ public ItemSheet? ItemSheetOf(Guid item) {
     });
   }
   foreach (var s in RepositoryShare.Where(s => s.Item == i || (s.Assignment == i.Assignment && s.Item == null && s.Kind == i.Kind)).ToList()) {
-    sheet.OpenedTo.Add(NameOf(s.Person));
+    sheet.OpenedTo.Add(AssignmentWords.NameOf(s.Person));
   }
   var a = Assignment.FirstOrDefault(x => x.Id == sheet.Assignment);
-  sheet.MaySettle = a != null && InChargeOf(a!);
+  sheet.MaySettle = a != null && a!.CallerIsInCharge();
   var me = Security.CurrentUserId;
   sheet.MayReconcile = sheet.MaySettle || (a != null && me != null && AssignmentParticipant.Any(p => p.Assignment == a && p.Person.Id == me && p.Acts));
   return sheet;
