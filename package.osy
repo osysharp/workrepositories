@@ -1,13 +1,13 @@
 // Osysharp.WorkRepositories — what an assignment knows, kept as items: the evidence, the correspondence, the findings,
 // the documents and the decisions, each with who or what added it, when, and from where.
 //
-//     var scan = AddItem(a, new NewItem {
+//     var scan = RepositoryItem.Keep(a, new NewItem {
 //       Kind = ItemKind.Evidence, Title = "Carrier scan, 12 March",
 //       Content = "Parcel 7731 scanned at the Malmö depot at 06:12.",
 //       Source = new ItemSource { From = "The carrier's tracking page", Tool = "TrackParcel" },
 //     });
-//     ReviseItem(scan, "…scanned again at 14:40, out for delivery.", basedOn: 1, note: "A second scan");
-//     MeetWith(a.CriterionKeyed("delivered-or-refunded"), scan, "The carrier's scan shows it delivered");
+//     scan.Revise(new ItemRevision { Content = "…scanned again at 14:40, out for delivery.", Note = "A second scan" }, basedOn: 1);
+//     RepositoryItem.MeetCriterion(a.CriterionKeyed("delivered-or-refunded"), scan, "The carrier's scan shows it delivered");
 //
 // ⚑ AN ITEM IS NEVER OVERWRITTEN. Changing one adds a version, and the version says who or what wrote it — a person,
 //   an agent's own account, or the app itself — and what it was read from. Two contributors who both started from the
@@ -21,12 +21,13 @@
 //   long it is kept. A restricted item is read by whoever added it and by the people the kind — or the item — was
 //   opened to; everything else is read by whoever is on the assignment.
 package Osysharp.WorkRepositories {
-  version     "1.5.0";
-  minPlatform "0.28.0";
+  version     "2.0.0";
+  minPlatform "0.29.1";
   summary     "the shared repository of an assignment: evidence, correspondence, findings, documents, proposals, decisions and deliverables as typed items — each version kept with who or what added it and from what source, concurrent contributions kept side by side, standings and visible disagreements, access and retention per kind, items opened one by one to somebody who is not on the assignment.";
 
   model "model/**/*.osy";
   tests "tests";
+  layout "Osysharp.WorkRepositories" members;
   // The personal data its own fields hold (`[Classification(Personal.X)]`): who added and settled what, and what
   // an item says — which can be about anybody.
   personal Identity;

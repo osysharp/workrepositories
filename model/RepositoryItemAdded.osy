@@ -1,0 +1,7 @@
+namespace Osysharp.WorkRepositories;
+
+// What happens in a repository, told as events. Hear one with `[On]`: `[On] void IndexIt(RepositoryItemAdded e) { … }`.
+
+/// An item was added to an assignment's repository.
+[Event("Repository item added")]
+public sealed class RepositoryItemAdded { public RepositoryItem Item; }

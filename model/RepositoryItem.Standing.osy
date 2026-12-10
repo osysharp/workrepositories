@@ -1,0 +1,88 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Identity;
+using Osysharp.Assignments;
+
+partial entity RepositoryItem {
+  // Where it stands — unverified, accepted, rejected, superseded — and meeting a criterion with it.
+
+  /// Take an item as right. Whoever is in charge of the assignment may: they asked for it, they own it, or they
+  /// oversee assignments.
+  ///
+  ///     finding.Accept("Confirmed against the service log");
+  [Server, Authorize(IsAuthenticated)]
+  public void Accept(string why = "") {
+    this.RequireMaySettle("accept it");
+    this.Settle(ItemStanding.Accepted, why, null);
+    Raise(new RepositoryItemAccepted { Item = this });
+  }
+
+  /// Take an item as wrong. It is kept, says so, and can no longer meet a criterion.
+  [Server, Authorize(IsAuthenticated)]
+  public void Reject(string why) {
+    this.RequireMaySettle("reject it");
+    if (why.Trim() == "") { throw new ValidationException("Say why it is rejected: it is kept with the item."); }
+    this.Settle(ItemStanding.Rejected, why, null);
+    Raise(new RepositoryItemRejected { Item = this, Why = why.Trim() });
+  }
+
+  /// Another item takes this one's place: a newer statement, a corrected document. Anybody who works on the
+  /// assignment may say so.
+  [Server, Authorize(IsAuthenticated)]
+  public void Supersede(RepositoryItem by, string why = "") {
+    if (by == this) { throw new ValidationException("An item is not superseded by itself."); }
+    if (by.Assignment != this.Assignment) { throw new ValidationException("An item is superseded by one of the same assignment."); }
+    this.Settle(ItemStanding.Superseded, why, by);
+  }
+
+  /// Put an item back to unverified: what was said about it no longer holds.
+  [Server, Authorize(IsAuthenticated)]
+  public void Question(string why) {
+    this.RequireMaySettle("put it back in question");
+    if (why.Trim() == "") { throw new ValidationException("Say why it is back in question: it is kept with the item."); }
+    this.Settle(ItemStanding.Unverified, why, null);
+  }
+
+  /// The one place an item's standing changes, with its line on the assignment.
+  [Server, Authorize(IsAuthenticated)]
+  internal void Settle(ItemStanding standing, string why, RepositoryItem? supersededBy) {
+    if (this.ErasedAt != null) { throw new RepositoryRefused($"“{this.Title}” was erased."); }
+    this.Standing = standing;
+    this.StandingWhy = RepositoryWords.Clip(why.Trim(), 600);
+    this.StandingBy = Contributor();
+    this.StandingAt = DateTime.UtcNow;
+    this.SupersededBy = supersededBy;
+    var name = this.Restricted ? "A restricted item" : "“" + this.Title + "”";
+    var word = standing == ItemStanding.Accepted ? "was accepted" : standing == ItemStanding.Rejected ? "was rejected"
+             : standing == ItemStanding.Superseded ? "was superseded" : "is back to unverified";
+    this.Assignment.NoteActivity(ActivityKind.Note, $"{name} {word}" + (this.StandingWhy == "" ? "." : ": " + this.StandingWhy));
+  }
+
+  /// Refuses, naming what was asked, unless the caller is in charge of the item's assignment.
+  private void RequireMaySettle(string what) {
+    if (this.Assignment.CallerIsInCharge()) { return; }
+    throw new NotAuthorized($"Only whoever is in charge of “{this.Assignment.Title}” may {what}.");
+  }
+
+  // ── meeting a criterion with an item ────────────────────────────────────────────────────────────────────────────────
+
+  /// ⭐ MEET A CRITERION WITH AN ITEM: the criterion says what met it in words, and points at the item as what that
+  /// rests on. An item that was rejected, superseded or erased meets nothing.
+  ///
+  ///     RepositoryItem.MeetCriterion(a.CriterionKeyed("delivered-or-refunded"), scan, "The carrier's scan shows it delivered");
+  [Server]
+  public static void MeetCriterion(AssignmentCriterion criterion, RepositoryItem item, string metBy) {
+    if (item.Assignment != criterion.Assignment) { throw new ValidationException("The item belongs to another assignment."); }
+    if (item.ErasedAt != null || item.Standing == ItemStanding.Rejected || item.Standing == ItemStanding.Superseded) {
+      throw new RepositoryRefused($"“{item.Title}” is {item.StandingInWords()}, and meets nothing.");
+    }
+    criterion.Meet(metBy, evidence: item.Id, evidenceType: "RepositoryItem");
+  }
+
+  /// Where it stands, in a word: "erased", "accepted", "rejected", "superseded" or "unverified".
+  private string StandingInWords() {
+    if (this.ErasedAt != null) { return "erased"; }
+    return this.Standing == ItemStanding.Accepted ? "accepted" : this.Standing == ItemStanding.Rejected ? "rejected"
+         : this.Standing == ItemStanding.Superseded ? "superseded" : "unverified";
+  }
+}

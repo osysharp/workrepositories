@@ -1,0 +1,13 @@
+namespace Osysharp.WorkRepositories;
+
+/// Where an item stands. ⚠ Appended, never inserted.
+public enum ItemStanding {
+  /// Nobody has checked it.
+  [Label("Unverified")] Unverified,
+  /// Somebody in charge of the assignment took it as right.
+  [Label("Accepted")] Accepted,
+  /// Somebody in charge of the assignment took it as wrong. It is kept, and says so.
+  [Label("Rejected")] Rejected,
+  /// Another item took its place.
+  [Label("Superseded")] Superseded,
+}

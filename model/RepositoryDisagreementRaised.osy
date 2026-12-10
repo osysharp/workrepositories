@@ -1,0 +1,5 @@
+namespace Osysharp.WorkRepositories;
+
+/// Two items were recorded as not agreeing.
+[Event("Repository disagreement raised")]
+public sealed class RepositoryDisagreementRaised { public RepositoryDisagreement Disagreement; }

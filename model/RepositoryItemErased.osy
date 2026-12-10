@@ -1,0 +1,8 @@
+namespace Osysharp.WorkRepositories;
+
+/// An item's content was erased.
+[Event("Repository item erased")]
+public sealed class RepositoryItemErased {
+  public RepositoryItem Item;
+  public string Why = "";
+}

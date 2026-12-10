@@ -1,0 +1,16 @@
+namespace Osysharp.WorkRepositories;
+
+// The items of an assignment's repository, and every version of each.
+
+/// The number each item of one assignment's repository is given as it is added.
+Counter RepositoryItemNumber = new() { Start = 0 };
+
+/// Who or what wrote something. ⚠ Appended, never inserted: an enum is stored by position.
+public enum ContributorKind {
+  /// Somebody signed in.
+  [Label("Person")] Person,
+  /// A declared actor — an agent's own account, a robot, an integration.
+  [Label("Actor")] Actor,
+  /// The app itself: a process, a handler, a schedule.
+  [Label("System")] System,
+}

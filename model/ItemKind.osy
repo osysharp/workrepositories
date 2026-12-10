@@ -1,0 +1,25 @@
+namespace Osysharp.WorkRepositories;
+
+// What the app says: which kinds of item fewer people see, how long each kind is kept, and who looks after it all.
+
+/// What kind of thing an item is. ⚠ Appended, never inserted: an enum is stored by position.
+public enum ItemKind {
+  /// Something handed in as it came: an upload, a form, a statement. Not checked by anybody yet.
+  [Label("Input")] Input,
+  /// A document or a file.
+  [Label("Document")] Document,
+  /// Data read out of something else — the fields of an invoice, the rows of a log.
+  [Label("Extracted data")] Extracted,
+  /// Something that shows a fact: a scan, a measurement, a photo, a record of another system.
+  [Label("Evidence")] Evidence,
+  /// A message sent or received: a letter, a mail, a call note.
+  [Label("Correspondence")] Correspondence,
+  /// What somebody — a person or an agent — concluded from the evidence.
+  [Label("Finding")] Finding,
+  /// What somebody suggests doing. Not decided.
+  [Label("Proposal")] Proposal,
+  /// What was decided, and by whom.
+  [Label("Decision")] Decision,
+  /// A result handed over: the report, the repaired part's certificate, the signed contract.
+  [Label("Deliverable")] Deliverable,
+}

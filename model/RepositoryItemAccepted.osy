@@ -1,0 +1,5 @@
+namespace Osysharp.WorkRepositories;
+
+/// An item was taken as right by somebody in charge.
+[Event("Repository item accepted")]
+public sealed class RepositoryItemAccepted { public RepositoryItem Item; }

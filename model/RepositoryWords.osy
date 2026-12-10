@@ -1,0 +1,48 @@
+// How a repository words what it shows: kinds, who wrote what, titles a reader may not read, and the tone of a standing.
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Assignments;
+using Osysharp.Identity;
+using Osysharp.Ui;
+
+/// The words a repository is told in — "Evidence", "Screener (actor)", "an item you cannot read" — and the tone a
+/// standing is shown in. The package's own: its views and its entities word what they say with it.
+public static class RepositoryWords {
+  /// A kind of item in words: "Evidence", "Extracted data".
+  internal static string Kind(ItemKind kind) {
+    return kind == ItemKind.Input ? "Input" : kind == ItemKind.Document ? "Document" : kind == ItemKind.Extracted ? "Extracted data"
+         : kind == ItemKind.Evidence ? "Evidence" : kind == ItemKind.Correspondence ? "Correspondence" : kind == ItemKind.Finding ? "Finding"
+         : kind == ItemKind.Proposal ? "Proposal" : kind == ItemKind.Decision ? "Decision" : "Deliverable";
+  }
+
+  /// `text`, cut to at most `max` characters.
+  internal static string Clip(string text, int max) { return text.Length <= max ? text : text.Substring(0, max); }
+
+  /// An item's title, or a word for one the reader may not read.
+  internal static string TitleOrHidden(RepositoryItem? item) { return item == null ? "an item you cannot read" : "“" + item!.Title + "”"; }
+
+  /// Who or what wrote something, in words: "Rut Sand", "Screener (actor)", "The app" — and "Somebody no longer here"
+  /// for a person or an actor who has since been taken off it.
+  internal static string Byline(Principal? who, ContributorKind how) {
+    if (how == ContributorKind.System) { return "The app"; }
+    if (who == null) { return AssignmentWords.FormerPerson(); }
+    return how == ContributorKind.Actor ? AssignmentWords.NameOf(who) + " (actor)" : AssignmentWords.NameOf(who);
+  }
+
+  /// The last part of a dotted name: "Osysharp.Agents.Resolver" → "Resolver".
+  internal static string Bare(string fullName) {
+    var dot = fullName.LastIndexOf(".");
+    return dot < 0 ? fullName : fullName.Substring(dot + 1);
+  }
+
+  /// `text` with its first letter made small, to go on after other words.
+  internal static string LowerFirst(string text) {
+    return text.Length == 0 ? text : text.Substring(0, 1).ToLower() + text.Substring(1);
+  }
+
+  /// The tone an item's standing is shown in.
+  internal static Tone StandingTone(ItemStanding standing) {
+    return standing == ItemStanding.Accepted ? Tone.Success : standing == ItemStanding.Rejected ? Tone.Danger
+         : standing == ItemStanding.Superseded ? Tone.Ghost : Tone.Default;
+  }
+}

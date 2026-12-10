@@ -1,0 +1,105 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Identity;
+using Osysharp.Assignments;
+
+// Where an item stands — unverified, accepted, rejected, superseded — and the disagreements between items, kept
+// visible until a decision settles them.
+
+/// ⭐ TWO ITEMS THAT DO NOT AGREE — a finding and the evidence against it, two specialists' conclusions. Kept as a
+/// row of its own, and open until a decision settles it: nothing quietly drops the side that lost.
+public entity RepositoryDisagreement {
+  [Required, Immutable, Index] Assignment Assignment;
+  [Required, Immutable] RepositoryItem First;
+  [Required, Immutable] RepositoryItem Second;
+  /// What they disagree about.
+  [Required, MaxLength(1000), Classification(Personal.Content)] string About;
+  /// Each item's kind, whether it is restricted and who added it — the items' own, kept here so a disagreement is
+  /// read by exactly whoever may read BOTH of the items it is about.
+  [Immutable] ItemKind FirstKind = ItemKind.Input;
+  [Immutable] ItemKind SecondKind = ItemKind.Input;
+  bool FirstRestricted = false;
+  bool SecondRestricted = false;
+  [Classification(Personal.Identity)] Principal? FirstAddedBy;
+  [Classification(Personal.Identity)] Principal? SecondAddedBy;
+  [Classification(Personal.Identity)] Principal? RaisedBy;
+  [Immutable] DateTime RaisedAt = DateTime.UtcNow;
+  /// The decision that settled it — an item of kind `Decision` — and what it said.
+  RepositoryItem? Resolution;
+  [MaxLength(1000), Classification(Personal.Content)] string ResolvedHow = "";
+  [Classification(Personal.Identity)] Principal? ResolvedBy;
+  DateTime? ResolvedAt;
+
+  security {
+    // Whoever is on the assignment and may read both items reads that they disagree: what a disagreement is about
+    // says something of each side, so it is never shown to somebody who was not given one of them.
+    allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user)
+      && (!FirstRestricted || FirstAddedBy == user
+          || RepositoryShare.Any(s => s.Assignment.Id == Assignment.Id && s.Person == user && ((s.Item == null && s.Kind == FirstKind) || s.Item.Id == First.Id)))
+      && (!SecondRestricted || SecondAddedBy == user
+          || RepositoryShare.Any(s => s.Assignment.Id == Assignment.Id && s.Person == user && ((s.Item == null && s.Kind == SecondKind) || s.Item.Id == Second.Id)));
+    allow read when OverseesAssignments where !FirstRestricted && !SecondRestricted;
+    allow read when ManagesWorkRepositories;
+    allow create when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow create when OverseesAssignments || ManagesWorkRepositories;
+    allow update when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow update when OverseesAssignments || ManagesWorkRepositories;
+    deny create except via Record;
+    deny update Resolution, ResolvedAt except via Resolve;
+    // What it was about and how it was settled go when either item is erased; who, when they are taken off it.
+    deny update ResolvedHow except via Resolve, RepositoryItem.Erase;
+    deny update ResolvedBy except via Resolve, RepositoryItem.TakeContributorOff;
+    deny update About except via RepositoryItem.Erase;
+    deny update FirstAddedBy, SecondAddedBy, RaisedBy except via RepositoryItem.TakeContributorOff;
+    deny update FirstRestricted, SecondRestricted except via RepositoryItem.Restrict;
+    deny delete;
+  }
+
+  /// Record that two items do not agree. Anybody who works on the assignment may — a specialist who sees a conflict
+  /// says so, and it stays on the assignment until it is settled.
+  [Server, Authorize(IsAuthenticated)]
+  public static RepositoryDisagreement Record(RepositoryItem first, RepositoryItem second, string about) {
+    if (first == second) { throw new ValidationException("An item does not disagree with itself."); }
+    if (first.Assignment != second.Assignment) { throw new ValidationException("The two items belong to different assignments."); }
+    if (about.Trim() == "") { throw new ValidationException("Say what they disagree about."); }
+    var there = RepositoryDisagreement.FirstOrDefault(d => d.ResolvedAt == null && ((d.First == first && d.Second == second) || (d.First == second && d.Second == first)));
+    if (there != null) { return there!; }
+    var d = new RepositoryDisagreement {
+      Assignment = first.Assignment, First = first, Second = second, About = RepositoryWords.Clip(about.Trim(), 1000), RaisedBy = RepositoryItem.Contributor(),
+      FirstKind = first.Kind, SecondKind = second.Kind, FirstRestricted = first.Restricted, SecondRestricted = second.Restricted,
+      FirstAddedBy = first.AddedBy, SecondAddedBy = second.AddedBy,
+    };
+    // What it is about is said on the assignment only when both sides are everybody's to read.
+    first.Assignment.NoteActivity(ActivityKind.Note, first.Restricted || second.Restricted
+      ? "A disagreement between two items was recorded." : $"A disagreement was recorded: {d.About}");
+    Raise(new RepositoryDisagreementRaised { Disagreement = d });
+    return d;
+  }
+
+  /// ⭐ SETTLE A DISAGREEMENT WITH A DECISION — an item of kind `Decision`, written by somebody in charge of the
+  /// assignment. The decision is accepted as it settles; the two items stay as they are, and `how` says what became
+  /// of them.
+  [Server, Authorize(IsAuthenticated)]
+  public void Resolve(RepositoryItem decision, string how) {
+    if (this.ResolvedAt != null) { return; }
+    if (!this.Assignment.CallerIsInCharge()) {
+      throw new NotAuthorized($"Only whoever is in charge of “{this.Assignment.Title}” may settle a disagreement on it.");
+    }
+    if (decision.Kind != ItemKind.Decision || decision.Assignment != this.Assignment) {
+      throw new ValidationException("A disagreement is settled by a decision recorded on the same assignment: an item of kind `Decision`.");
+    }
+    if (how.Trim() == "") { throw new ValidationException("Say how it was settled."); }
+    this.Resolution = decision;
+    this.ResolvedHow = RepositoryWords.Clip(how.Trim(), 1000);
+    this.ResolvedBy = RepositoryItem.Contributor();
+    this.ResolvedAt = DateTime.UtcNow;
+    if (decision.Standing != ItemStanding.Accepted) { decision.Settle(ItemStanding.Accepted, "It settled a disagreement.", null); }
+    this.Assignment.NoteProgress(this.FirstRestricted || this.SecondRestricted || decision.Restricted
+      ? "A disagreement was settled by a decision." : $"A disagreement was settled: {this.ResolvedHow}", decision.Id, "RepositoryItem");
+  }
+
+  /// The disagreements of an assignment that nobody has settled.
+  public static List<RepositoryDisagreement> Unsettled(Osysharp.Assignments.Assignment a) {
+    return RepositoryDisagreement.Where(d => d.Assignment == a && d.ResolvedAt == null).OrderBy(d => d.RaisedAt).ToList();
+  }
+}

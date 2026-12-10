@@ -1,0 +1,256 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Identity;
+using Osysharp.Assignments;
+
+/// ⭐ ONE THING AN ASSIGNMENT KNOWS: a piece of evidence, a letter, a finding, a document, a decision.
+///
+/// Its content is in its versions (`RepositoryItemVersion`): the item says what kind of thing it is, where it stands,
+/// which version stands, and whether a contribution is waiting beside it to be reconciled. Made and changed only by
+/// this package's own functions.
+[Unique(Assignment, Key)]
+public entity RepositoryItem {
+  [Required, Immutable, Index] Assignment Assignment;
+  /// Its number in the assignment's repository, from 1, in the order items were added — "item 7".
+  [Counter(RepositoryItemNumber, scope = Assignment)] int Number;
+  [Immutable] ItemKind Kind = ItemKind.Input;
+  /// What it is called in a list.
+  [Required, MaxLength(300), Classification(Personal.Content)] string Title;
+  /// What it is found by. One item per key on an assignment; a key nobody gave is the row's own id.
+  [Required, Immutable, MaxLength(200)] string Key;
+
+  ItemStanding Standing = ItemStanding.Unverified;
+  /// Why it stands where it does, who said so and when.
+  [MaxLength(600), Classification(Personal.Content)] string StandingWhy = "";
+  [Classification(Personal.Identity)] Principal? StandingBy;
+  DateTime? StandingAt;
+  /// The item that took its place, when it is superseded.
+  RepositoryItem? SupersededBy;
+
+  /// Fewer people see it: whoever added it, and whoever its kind — or this item — was opened to.
+  bool Restricted = false;
+
+  /// The number of its newest version, the number of the version that STANDS, and how many contributions are kept
+  /// beside that one, waiting to be reconciled.
+  [ConcurrencyCheck] int Latest = 0;
+  int Current = 0;
+  int Unreconciled = 0;
+
+  /// Who or what added it. Nobody: the app itself — or, when `AddedAs` says a person or an actor, somebody who has
+  /// since been taken off it (`TakeContributorOff`).
+  [Classification(Personal.Identity)] Principal? AddedBy;
+  [Immutable] ContributorKind AddedAs = ContributorKind.Person;
+  [Immutable, Index] DateTime AddedAt = DateTime.UtcNow;
+
+  /// When it has outlived the time its kind is kept. Null: it is kept as long as the assignment is.
+  DateTime? RetainUntil;
+  /// When its content was erased, and why. The item stays, to say that there was one.
+  DateTime? ErasedAt;
+  [MaxLength(300)] string ErasedWhy = "";
+
+  [ForeignKey(Item)] RepositoryItemVersion[] Versions;
+
+  security {
+    // SECURITY-INVARIANT(repository-items-are-read-as-their-kind-allows): an item and every version of it (the same
+    // lines on `RepositoryItemVersion`) are read by whoever is on the assignment when it is not restricted; a
+    // restricted one by whoever added it and whoever its kind or the item was opened to; an item opened by itself, by
+    // that person, on the assignment or not. A disagreement is read only by whoever reads both items it is about.
+    // Guarded by tests/access.test.osy `a_restricted_kind_is_read_by_whoever_added_it_and_whoever_it_was_opened_to`,
+    // `one_item_is_opened_to_somebody_who_is_not_on_the_assignment_and_nothing_else_is`.
+    // Whoever is on the assignment reads what is not restricted; a restricted item is read by whoever added it and
+    // by whoever its kind was opened to.
+    allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user)
+      && (!Restricted || AddedBy == user
+          || RepositoryShare.Any(s => s.Assignment.Id == Assignment.Id && s.Item == null && s.Kind == Kind && s.Person == user));
+    // An item opened to somebody by itself is theirs to read, on the assignment or not.
+    allow read when IsAuthenticated where RepositoryShare.Any(s => s.Item.Id == Id && s.Person == user);
+    allow read when OverseesAssignments where !Restricted;
+    allow read when ManagesWorkRepositories;
+    // Made only inside this package's own functions, each of which writes the assignment's activity — so whoever may
+    // not change the assignment adds nothing to its repository.
+    allow create when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow create when OverseesAssignments || ManagesWorkRepositories;
+    allow update when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow update when OverseesAssignments || ManagesWorkRepositories;
+    deny create except via Keep;
+    deny update Latest, Current, Unreconciled except via Revise, Reconcile;
+    deny update Standing, StandingAt, SupersededBy except via Settle;
+    // Why it stands where it does goes when the item is erased; who said so, when they are taken off it.
+    deny update StandingWhy except via Settle, Erase;
+    deny update StandingBy except via Settle, TakeContributorOff;
+    deny update AddedBy except via TakeContributorOff;
+    deny update Restricted except via Restrict;
+    deny update RetainUntil except via StampRetention, Erase, KeepUntil;
+    deny update Title, ErasedAt, ErasedWhy except via Erase;
+    deny delete;
+  }
+
+  /// ⭐ ADD AN ITEM to an assignment's repository. Whoever is signed in — or the actor whose block is running — is who
+  /// added it; a process adds as the app itself.
+  ///
+  ///     var scan = RepositoryItem.Keep(a, new NewItem {
+  ///       Kind = ItemKind.Evidence, Title = "Carrier scan, 12 March", Content = "Scanned at the Malmö depot at 06:12.",
+  ///       Source = new ItemSource { From = "The carrier's tracking page" },
+  ///     });
+  ///
+  /// Evidence, findings, decisions, documents and deliverables are PROGRESS on the assignment, and point at the item;
+  /// correspondence and proposals are activity.
+  [Server, Authorize(IsAuthenticated)]
+  public static RepositoryItem Keep(Osysharp.Assignments.Assignment a, NewItem what) {
+    if (what.Key != "") {
+      var there = RepositoryItem.FirstOrDefault(i => i.Assignment == a && i.Key == what.Key);
+      if (there != null) { return there!; }
+    }
+    if (what.Title.Trim() == "") { throw new ValidationException("An item says what it is: its `Title`."); }
+    var rule = KindRule.ForKind(what.Kind);
+    var restricted = what.Restricted ?? rule.Restricted;
+    var who = Contributor();
+    var how = KindOfContributor(who);
+    var now = DateTime.UtcNow;
+    var id = Guid.NewGuid();
+    var item = new RepositoryItem {
+      Id = id, Assignment = a, Kind = what.Kind, Title = RepositoryWords.Clip(what.Title.Trim(), 300), Key = what.Key == "" ? id.ToString() : what.Key,
+      Restricted = restricted, Latest = 1, Current = 1, AddedBy = who, AddedAs = how, AddedAt = now,
+      RetainUntil = rule.RetainFor != null && rule.From == RetainFrom.Added ? now + rule.RetainFor! : null,
+    };
+    new RepositoryItemVersion {
+      Item = item, Number = 1, Assignment = a, Kind = what.Kind, Restricted = restricted, ItemAddedBy = who,
+      Content = what.Content, ContentType = what.ContentType, Data = what.DataJson == "" ? null : what.DataJson, File = what.File,
+      By = who, AddedAs = how, At = now,
+      From = RepositoryWords.Clip(what.Source.From, 600), SourceRef = what.Source.Ref, SourceType = what.Source.RefType,
+      Agent = what.Source.Agent, Skill = what.Source.Skill, SkillVersion = what.Source.SkillVersion, Model = what.Source.Model,
+      Tool = what.Source.Tool, Task = what.Source.Task,
+    };
+    // The line on the assignment never says more than everybody on it may read.
+    var said = restricted ? $"{RepositoryWords.Kind(what.Kind)} added (restricted)." : $"{RepositoryWords.Kind(what.Kind)} added: {item.Title}";
+    if (a.State == AssignmentState.Open && IsProgress(what.Kind)) { a.NoteProgress(said, item.Id, "RepositoryItem"); }
+    else { a.NoteActivity(ActivityKind.Note, said); }
+    Raise(new RepositoryItemAdded { Item = item });
+    return item;
+  }
+
+  /// The item of `a` called `key`, or null.
+  public static RepositoryItem? Keyed(Osysharp.Assignments.Assignment a, string key) {
+    return RepositoryItem.FirstOrDefault(i => i.Assignment == a && i.Key == key);
+  }
+
+  /// The items of an assignment's repository, oldest first — of one kind, or of every kind. Each reader gets the ones
+  /// they may read.
+  public static List<RepositoryItem> ForAssignment(Osysharp.Assignments.Assignment a, ItemKind? kind = null) {
+    return kind == null
+      ? RepositoryItem.Where(i => i.Assignment == a).OrderBy(i => i.Number).ToList()
+      : RepositoryItem.Where(i => i.Assignment == a && i.Kind == kind).OrderBy(i => i.Number).ToList();
+  }
+
+  /// The version of an item that stands.
+  public RepositoryItemVersion StandingVersion() {
+    return RepositoryItemVersion.Single(v => v.Item == this && v.Number == this.Current);
+  }
+
+  /// Every version of an item, oldest first.
+  public List<RepositoryItemVersion> History() {
+    return RepositoryItemVersion.Where(v => v.Item == this).OrderBy(v => v.Number).ToList();
+  }
+
+  /// ⭐ CHANGE AN ITEM — which adds a version and overwrites nothing. `basedOn` is the number of the version the
+  /// contributor had read.
+  ///
+  /// When that is the version that stands, theirs stands now. When somebody else's version has come to stand in the
+  /// meantime, BOTH are kept: the new one is put beside it as unreconciled, the item counts it (`Unreconciled`), and
+  /// somebody settles it with `RepositoryItem.Reconcile`. Nobody's contribution is lost, and nobody's silently wins.
+  ///
+  ///     scan.Revise(new ItemRevision { Content = "…out for delivery at 14:40.", Note = "A second scan" }, basedOn: 1);
+  [Server, Authorize(IsAuthenticated)]
+  public RepositoryItemVersion Revise(ItemRevision change, int basedOn) {
+    if (this.ErasedAt != null) { throw new RepositoryRefused($"“{this.Title}” was erased; nothing is added to it."); }
+    if (basedOn < 1 || basedOn > this.Latest) {
+      throw new ValidationException($"“{this.Title}” has versions 1 to {this.Latest}; say which one this change was based on.");
+    }
+    var basis = RepositoryItemVersion.Single(v => v.Item == this && v.Number == basedOn);
+    var who = Contributor();
+    var number = this.Latest + 1;
+    var beside = basedOn != this.Current;
+    this.Latest = number;
+    if (beside) { this.Unreconciled = this.Unreconciled + 1; } else { this.Current = number; }
+    var version = new RepositoryItemVersion {
+      Item = this, Number = number, Assignment = this.Assignment, Kind = this.Kind, Restricted = this.Restricted, ItemAddedBy = this.AddedBy,
+      Content = change.Content, ContentType = change.ContentType ?? basis.ContentType,
+      Data = change.DataJson == "" ? null : change.DataJson, File = change.File, Note = RepositoryWords.Clip(change.Note, 600),
+      BasedOn = basedOn, Unreconciled = beside, By = who, AddedAs = KindOfContributor(who),
+      From = RepositoryWords.Clip(change.Source.From, 600), SourceRef = change.Source.Ref, SourceType = change.Source.RefType,
+      Agent = change.Source.Agent, Skill = change.Source.Skill, SkillVersion = change.Source.SkillVersion, Model = change.Source.Model,
+      Tool = change.Source.Tool, Task = change.Source.Task,
+    };
+    var name = this.Restricted ? "A restricted item" : "“" + this.Title + "”";
+    this.Assignment.NoteActivity(ActivityKind.Note, beside
+      ? $"{name} has a contribution to reconcile: version {number} was written from version {basedOn}, and version {this.Current} stands."
+      : $"{name} was revised (version {number})" + (version.Note == "" ? "." : ": " + version.Note));
+    if (beside) { Raise(new RepositoryItemContested { Item = this, Version = number }); }
+    return version;
+  }
+
+  /// ⭐ SETTLE THE CONTRIBUTIONS KEPT BESIDE AN ITEM'S STANDING VERSION. Either one of its versions is chosen to stand
+  /// (`keep`), or — with `merged` — a new version that takes from several is written and stands. Every version stays
+  /// in the item's history either way.
+  ///
+  ///     notes.Reconcile(keep: 3, why: "The later measurement is the right one");
+  [Server, Authorize(IsAuthenticated)]
+  public RepositoryItemVersion Reconcile(int keep, string why, ItemRevision? merged = null) {
+    if (this.ErasedAt != null) { throw new RepositoryRefused($"“{this.Title}” was erased."); }
+    if (why.Trim() == "") { throw new ValidationException("Say how it was settled: it is kept with the item."); }
+    var chosen = RepositoryItemVersion.FirstOrDefault(v => v.Item == this && v.Number == keep);
+    if (chosen == null) { throw new ValidationException($"“{this.Title}” has no version {keep}."); }
+    var stands = chosen!;
+    if (merged != null) {
+      var who = Contributor();
+      var number = this.Latest + 1;
+      this.Latest = number;
+      stands = new RepositoryItemVersion {
+        Item = this, Number = number, Assignment = this.Assignment, Kind = this.Kind, Restricted = this.Restricted, ItemAddedBy = this.AddedBy,
+        Content = merged!.Content, ContentType = merged!.ContentType ?? chosen!.ContentType,
+        Data = merged!.DataJson == "" ? null : merged!.DataJson, File = merged!.File,
+        Note = RepositoryWords.Clip(merged!.Note == "" ? "Reconciled: " + why.Trim() : merged!.Note, 600), BasedOn = keep,
+        By = who, AddedAs = KindOfContributor(who), From = RepositoryWords.Clip(merged!.Source.From, 600), SourceRef = merged!.Source.Ref, SourceType = merged!.Source.RefType,
+      };
+    }
+    foreach (var v in RepositoryItemVersion.Where(v => v.Item == this && v.Unreconciled).ToList()) { v.Unreconciled = false; }
+    this.Current = stands.Number;
+    this.Unreconciled = 0;
+    var name = this.Restricted ? "A restricted item" : "“" + this.Title + "”";
+    this.Assignment.NoteActivity(ActivityKind.Note, $"{name} was reconciled: version {stands.Number} stands. {why.Trim()}");
+    return stands;
+  }
+
+
+  // ── who or what is writing ──────────────────────────────────────────────────────────────────────────────────────────
+
+  /// Whoever is signed in, or the actor whose block is running. Null: the app itself.
+  internal static Principal? Contributor() {
+    var me = Security.CurrentUserId;
+    return me == null ? null : Principal.FirstOrDefault(p => p.Id == me);
+  }
+
+  /// What kind of contributor `who` is: the app itself, a declared actor, or a person.
+  private static ContributorKind KindOfContributor(Principal? who) {
+    if (who == null) { return ContributorKind.System; }
+    try { Actor.From(who!); return ContributorKind.Actor; }
+    catch (Exception e) { return ContributorKind.Person; }
+  }
+
+  /// Whether adding an item of this kind establishes something on its assignment.
+  private static bool IsProgress(ItemKind kind) { return kind != ItemKind.Correspondence && kind != ItemKind.Proposal; }
+
+  /// Where this app shows one item: the path its id is put after, or "" when the app has not said. Asked by the
+  /// repository on an assignment's page as it opens.
+  [Server, Authorize(IsAuthenticated)]
+  public static string PagePath() { return App.Setting<WorkRepositoriesSetup>().ItemPath; }
+
+  /// The item as a list shows it.
+  internal ItemRow AsRow() {
+    return new ItemRow {
+      Id = this.Id, Number = this.Number, Title = this.Title, Kind = this.Kind, KindWords = this.Kind.Label, Standing = this.Standing,
+      StandingWords = this.Standing.Label, Restricted = this.Restricted, Erased = this.ErasedAt != null, Version = this.Current,
+      Unreconciled = this.Unreconciled, Added = RepositoryWords.Byline(this.AddedBy, this.AddedAs) + $" · {this.AddedAt:d MMM HH:mm}",
+    };
+  }
+}

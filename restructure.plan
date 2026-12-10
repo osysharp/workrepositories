@@ -1,0 +1,286 @@
+# restructure.plan — Osysharp.WorkRepositories
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 84 declarations: 52 given a home (19 as instance members, 0 beside their type), 0 tied, 0 with no home, 32 stay.
+# names: 37 renamed, 0 need a name, 15 keep theirs.
+
+## dependents — 9 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../assignments-agents/tests         app
+../assignments-allocations/tests    app
+../assignments-work-queues/tests    app
+../human-requests-processes/tests   app
+../privacy-agents/tests             app
+../privacy-work-repositories        package
+../privacy-work-repositories/tests  app
+../work-repositories-agents         package
+../work-repositories-agents/tests   app
+
+## docs — 3 pages read, 9 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/agent/privacy.md
+../../Docs/reference/agent/work-repositories.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:37
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:47
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:51
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/privacy.md:59
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:34
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:39
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:43
+# left untouched, does not parse as Osy#: ../../Docs/reference/agent/work-repositories.md:53
+# left untouched, does not parse as Osy#: README.md:7
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# ../../Docs/reference/agent/work-repositories.md:13: AddItem
+# ../../Docs/reference/agent/work-repositories.md:13: KeepItemUntil
+# ../../Docs/reference/agent/work-repositories.md:13: MeetWith
+# ../../Docs/reference/agent/work-repositories.md:13: OpenItemTo
+# ../../Docs/reference/agent/work-repositories.md:13: OpenKindTo
+# ../../Docs/reference/agent/work-repositories.md:13: ReconcileItem
+# ../../Docs/reference/agent/work-repositories.md:13: ReviseItem
+# ../../Docs/reference/agent/work-repositories.md:13: TakeContributorOffRepositories
+# ../privacy-work-repositories/model/WorkRepositoriesPersonalData.osy:140: AddItem
+# ../privacy-work-repositories/package.osy:6: AddItem
+# model/Access.osy:54: OpenItemTo
+# model/Items.osy:220: AddItem
+# model/Items.osy:305: ReviseItem
+# model/Items.osy:339: ReconcileItem
+# model/Standing.osy:11: AcceptItem
+# model/Standing.osy:77: MeetWith
+# package.osy:10: MeetWith
+# package.osy:4: AddItem
+# package.osy:9: ReviseItem
+
+## homes — name, kind, home, as; why; how many references name it
+ACancelledAssignmentStartsItsRetention  function  -> RepositoryItem      static              # pinned · used by [On] AssignmentCancelled
+ACompletedAssignmentStartsItsRetention  function  -> RepositoryItem      static              # pinned · used by [On] AssignmentCompleted
+AFailedAssignmentStartsItsRetention     function  -> RepositoryItem      static              # pinned · used by [On] AssignmentFailed
+AReopenedAssignmentStopsItsRetention    function  -> RepositoryItem      static              # pinned · used by [On] AssignmentReopened
+AcceptItem                              function  -> RepositoryItem      instance (item)     # first parameter · 6 references in 5 files
+AddItem                                 function  -> RepositoryItem      static              # returns its type · 71 references in 14 files
+AnErasureIsOnTheAssignmentsRecord       function  -> RepositoryItem      static              # pinned · used by [On] RepositoryItemErased
+Bare                                    function  -> RepositoryWords     static              # pinned · 2 references in 1 file
+ByWords                                 function  -> RepositoryWords     static              # pinned · 2 references in 1 file
+Clip                                    function  -> RepositoryWords     static              # pinned · 10 references in 3 files
+CloseItemTo                             function  -> RepositoryItem      instance (item)     # pinned · 3 references in 3 files
+CloseKindTo                             function  -> RepositoryShare     static              # named in RepositoryShare's security · 2 references in 2 files
+Contributor                             function  -> RepositoryItem      static              # pinned · 9 references in 3 files
+CurrentOf                               function  -> RepositoryItem      instance (item)     # first parameter · 53 references in 15 files
+EraseExpiredItems                       function  -> RepositoryItem      static              # pinned · 3 references in 1 file
+EraseItem                               function  -> RepositoryItem      instance (item)     # first parameter · 12 references in 6 files
+ExpiredItems                            function  -> RepositoryItem      static              # pinned · 3 references in 2 files
+IsProgress                              function  -> RepositoryItem      static              # its users · 1 reference in 1 file
+ItemOf                                  function  -> RepositoryItem      static              # returns its type · 23 references in 9 files
+ItemPath                                function  -> RepositoryItem      static              # pinned · 1 reference in 1 file
+ItemSheetOf                             function  -> ItemSheet           static              # pinned · 4 references in 3 files
+ItemsOf                                 function  -> RepositoryItem      static              # returns its type · 69 references in 14 files
+KeepItemUntil                           function  -> RepositoryItem      instance (item)     # named in RepositoryItem's security · 4 references in 3 files
+KindOfContributor                       function  -> RepositoryItem      static              # pinned · 3 references in 1 file
+KindWords                               function  -> RepositoryWords     static              # pinned · 5 references in 2 files
+LooksAfterRepositories                  function  -> RepositoryItem      static              # pinned · 1 reference in 1 file
+LowerFirst                              function  -> RepositoryWords     static              # pinned · 1 reference in 1 file
+MeetWith                                function  -> RepositoryItem      static              # pinned · 8 references in 5 files
+NoteDisagreement                        function  -> RepositoryDisagreement static              # named in RepositoryDisagreement's security · 7 references in 6 files
+OpenDisagreements                       function  -> RepositoryDisagreement static              # returns its type · 8 references in 3 files
+OpenItemTo                              function  -> RepositoryItem      instance (item)     # pinned · 3 references in 3 files
+OpenKindTo                              function  -> RepositoryShare     static              # named in RepositoryShare's security · 12 references in 7 files
+ProvenanceWords                         function  -> RepositoryItemVersion instance (v)        # first parameter · 1 reference in 1 file
+QuestionItem                            function  -> RepositoryItem      instance (item)     # first parameter · no references
+ReconcileItem                           function  -> RepositoryItem      instance (item)     # first parameter · 7 references in 3 files
+RejectItem                              function  -> RepositoryItem      instance (item)     # first parameter · 4 references in 2 files
+RepositoryOf                            function  -> RepositorySheet     static              # pinned · 1 reference in 1 file
+RequireInChargeOfRepository             function  -> RepositoryItem      static              # pinned · 6 references in 1 file
+RequireMaySettle                        function  -> RepositoryItem      instance (item)     # first parameter · 3 references in 1 file
+ResolveDisagreement                     function  -> RepositoryDisagreement instance (disagreement) # named in RepositoryDisagreement's security · 6 references in 2 files
+RestrictItem                            function  -> RepositoryItem      instance (item)     # first parameter · 5 references in 3 files
+ReviseItem                              function  -> RepositoryItem      instance (item)     # first parameter · 16 references in 5 files
+RowOf                                   function  -> RepositoryItem      instance (i)        # pinned · 2 references in 1 file
+RuleFor                                 function  -> KindRule            static              # pinned · 5 references in 3 files
+SettleItem                              function  -> RepositoryItem      instance (item)     # named in RepositoryItem's security · 8 references in 2 files
+StampRetention                          function  -> RepositoryItem      static              # named in RepositoryItem's security · 5 references in 2 files
+StandingTone                            function  -> RepositoryWords     static              # pinned · 2 references in 1 file
+StandingWords                           function  -> RepositoryItem      instance (item)     # first parameter · 1 reference in 1 file
+SupersedeItem                           function  -> RepositoryItem      instance (item)     # first parameter · 1 reference in 1 file
+TakeContributorOffRepositories          function  -> RepositoryItem      static              # pinned · 12 references in 5 files
+TitleOrHidden                           function  -> RepositoryWords     static              # pinned · 4 references in 1 file
+VersionsOf                              function  -> RepositoryItem      instance (item)     # first parameter · 13 references in 5 files
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+RepositoryShare                         entity    -> model/RepositoryShare.osy # from model/Access.osy
+RepositoryItemAdded                     class     -> model/RepositoryItemAdded.osy # from model/Events.osy
+RepositoryItemContested                 class     -> model/RepositoryItemContested.osy # from model/Events.osy
+RepositoryItemAccepted                  class     -> model/RepositoryItemAccepted.osy # from model/Events.osy
+RepositoryItemRejected                  class     -> model/RepositoryItemRejected.osy # from model/Events.osy
+RepositoryDisagreementRaised            class     -> model/RepositoryDisagreementRaised.osy # from model/Events.osy
+RepositoryItemErased                    class     -> model/RepositoryItemErased.osy # from model/Events.osy
+ContributorKind                         enum      -> model/ContributorKind.osy # from model/Items.osy
+RepositoryItem                          entity    -> model/RepositoryItem.osy # from model/Items.osy
+RepositoryItemVersion                   entity    -> model/RepositoryItemVersion.osy # from model/Items.osy
+ItemSource                              class     -> model/ItemSource.osy    # from model/Items.osy
+NewItem                                 class     -> model/NewItem.osy       # from model/Items.osy
+ItemRevision                            class     -> model/ItemRevision.osy  # from model/Items.osy
+ItemKind                                enum      -> model/ItemKind.osy      # from model/Setup.osy
+ItemStanding                            enum      -> model/ItemStanding.osy  # from model/Setup.osy
+RetainFrom                              enum      -> model/RetainFrom.osy    # from model/Setup.osy
+KindRule                                class     -> model/KindRule.osy      # from model/Setup.osy
+WorkRepositoriesSetup                   class     -> model/WorkRepositoriesSetup.osy # from model/Setup.osy
+RepositoryRefused                       class     -> model/RepositoryRefused.osy # from model/Setup.osy
+ItemRow                                 class     -> model/ItemRow.osy       # from model/Sheets.osy
+DisagreementRow                         class     -> model/DisagreementRow.osy # from model/Sheets.osy
+RepositorySheet                         class     -> model/RepositorySheet.osy # from model/Sheets.osy
+VersionRow                              class     -> model/VersionRow.osy    # from model/Sheets.osy
+ItemSheet                               class     -> model/ItemSheet.osy     # from model/Sheets.osy
+RepositoryDisagreement                  entity    -> model/RepositoryDisagreement.osy # from model/Standing.osy
+RepositoryList                          component -> model/RepositoryList.osy # from model/Views.osy
+RepositoryOnTheAssignment               component -> model/RepositoryOnTheAssignment.osy # from model/Views.osy
+RepositoryItemRow                       component -> model/RepositoryItemRow.osy # from model/Views.osy
+RepositoryItemView                      component -> model/RepositoryItemView.osy # from model/Views.osy
+VersionCard                             component -> model/VersionCard.osy   # from model/Views.osy
+
+## stays
+ContributorKind                         enum      # an enum keeps its name and place (it may type a stored field)
+DisagreementRow                         class     # kept a type of its own: your `keep` line
+ItemKind                                enum      # an enum keeps its name and place (it may type a stored field)
+ItemRevision                            class     # kept a type of its own: your `keep` line
+ItemRow                                 class     # kept a type of its own: your `keep` line
+ItemSheet                               class     # a class the plan gives members stays its own type
+ItemSource                              class     # kept a type of its own: your `keep` line
+ItemStanding                            enum      # an enum keeps its name and place (it may type a stored field)
+KindRule                                class     # a class the plan gives members stays its own type
+ManagesWorkRepositories                 policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+NewItem                                 class     # kept a type of its own: your `keep` line
+RepositoryDisagreement                  entity    # a type of its own
+RepositoryDisagreementRaised            class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryDisagreementRaised`, and its webhook name is made from it — and no migration line renames one
+RepositoryItem                          entity    # a type of its own
+RepositoryItemAccepted                  class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryItemAccepted`, and its webhook name is made from it — and no migration line renames one
+RepositoryItemAdded                     class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryItemAdded`, and its webhook name is made from it — and no migration line renames one
+RepositoryItemContested                 class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryItemContested`, and its webhook name is made from it — and no migration line renames one
+RepositoryItemErased                    class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryItemErased`, and its webhook name is made from it — and no migration line renames one
+RepositoryItemRejected                  class     # its full name is a stored key — every event raised keeps `Osysharp.WorkRepositories.RepositoryItemRejected`, and its webhook name is made from it — and no migration line renames one
+RepositoryItemRow                       component # a type of its own
+RepositoryItemVersion                   entity    # a type of its own
+RepositoryItemView                      component # a type of its own
+RepositoryList                          component # a type of its own
+RepositoryOnTheAssignment               component # a type of its own
+RepositoryRefused                       class     # kept a type of its own: your `keep` line
+RepositoryShare                         entity    # a type of its own
+RepositorySheet                         class     # a class the plan gives members stays its own type
+RepositoryWords                         class     # a class with behaviour stays its own type
+RetainFrom                              enum      # an enum keeps its name and place (it may type a stored field)
+VersionCard                             component # a type of its own
+VersionRow                              class     # kept a type of its own: your `keep` line
+WorkRepositoriesSetup                   class     # its full name is a stored key — `Osysharp.WorkRepositories.WorkRepositoriesSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+IsProgress
+KindOfContributor
+LooksAfterRepositories
+RequireMaySettle
+StandingWords
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+RepositoryItemRow                       # drawn only by RepositoryList
+VersionCard                             # drawn only by RepositoryItemView
+
+## pins
+pin ACancelledAssignmentStartsItsRetention -> RepositoryItem
+pin ACompletedAssignmentStartsItsRetention -> RepositoryItem
+pin AFailedAssignmentStartsItsRetention -> RepositoryItem
+pin AReopenedAssignmentStopsItsRetention -> RepositoryItem
+pin AnErasureIsOnTheAssignmentsRecord -> RepositoryItem
+pin Bare -> RepositoryWords
+pin ByWords -> RepositoryWords
+pin Clip -> RepositoryWords
+pin CloseItemTo -> RepositoryItem
+pin Contributor -> RepositoryItem
+pin EraseExpiredItems -> RepositoryItem
+pin ExpiredItems -> RepositoryItem
+pin ItemPath -> RepositoryItem
+pin ItemSheetOf -> ItemSheet
+pin KindOfContributor -> RepositoryItem
+pin KindWords -> RepositoryWords
+pin LooksAfterRepositories -> RepositoryItem
+pin LowerFirst -> RepositoryWords
+pin MeetWith -> RepositoryItem
+pin OpenItemTo -> RepositoryItem
+pin RepositoryOf -> RepositorySheet
+pin RequireInChargeOfRepository -> RepositoryItem
+pin RowOf -> RepositoryItem
+pin RuleFor -> KindRule
+pin StandingTone -> RepositoryWords
+pin TakeContributorOffRepositories -> RepositoryItem
+pin TitleOrHidden -> RepositoryWords
+keep DisagreementRow
+keep ItemRevision
+keep ItemRow
+keep ItemSource
+keep NewItem
+keep RepositoryRefused
+keep VersionRow
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+ACancelledAssignmentStartsItsRetention  RepositoryItem.ACancelledAssignmentStartsItsRetention  RepositoryItem.ACancelledAssignmentStartsItsRetention
+ACompletedAssignmentStartsItsRetention  RepositoryItem.ACompletedAssignmentStartsItsRetention  RepositoryItem.ACompletedAssignmentStartsItsRetention
+AFailedAssignmentStartsItsRetention     RepositoryItem.AFailedAssignmentStartsItsRetention     RepositoryItem.AFailedAssignmentStartsItsRetention
+AReopenedAssignmentStopsItsRetention    RepositoryItem.AReopenedAssignmentStopsItsRetention    RepositoryItem.AReopenedAssignmentStopsItsRetention
+AcceptItem                              item.AcceptItem                                        item.Accept                                            # yours
+AddItem                                 RepositoryItem.AddItem                                 RepositoryItem.Keep                                    # yours
+AnErasureIsOnTheAssignmentsRecord       RepositoryItem.AnErasureIsOnTheAssignmentsRecord       RepositoryItem.AnErasureIsOnTheAssignmentsRecord
+Bare                                    RepositoryWords.Bare                                   RepositoryWords.Bare
+ByWords                                 RepositoryWords.ByWords                                RepositoryWords.Byline                                 # yours
+Clip                                    RepositoryWords.Clip                                   RepositoryWords.Clip
+CloseItemTo                             item.CloseItemTo                                       item.CloseTo                                           # yours
+CloseKindTo                             RepositoryShare.CloseKindTo                            RepositoryShare.CloseKind                              # yours
+Contributor                             RepositoryItem.Contributor                             RepositoryItem.Contributor
+CurrentOf                               item.CurrentOf                                         item.StandingVersion                                   # yours
+EraseExpiredItems                       RepositoryItem.EraseExpiredItems                       RepositoryItem.EraseExpired                            # yours
+EraseItem                               item.EraseItem                                         item.Erase                                             # yours
+ExpiredItems                            RepositoryItem.ExpiredItems                            RepositoryItem.Expired                                 # yours
+IsProgress                              RepositoryItem.IsProgress                              RepositoryItem.IsProgress
+ItemOf                                  RepositoryItem.ItemOf                                  RepositoryItem.Keyed                                   # needs a name: a lone preposition (`Of`); yours
+ItemPath                                RepositoryItem.ItemPath                                RepositoryItem.PagePath                                # needs a name: one word (candidate `Path`); yours
+ItemSheetOf                             ItemSheet.ItemSheetOf                                  ItemSheet.Read                                         # needs a name: a lone preposition (`Of`); yours
+ItemsOf                                 RepositoryItem.ItemsOf                                 RepositoryItem.ForAssignment                           # needs a name: a lone preposition (`Of`); yours
+KeepItemUntil                           item.KeepItemUntil                                     item.KeepUntil                                         # yours
+KindOfContributor                       RepositoryItem.KindOfContributor                       RepositoryItem.KindOfContributor
+KindWords                               RepositoryWords.KindWords                              RepositoryWords.Kind                                   # yours
+LooksAfterRepositories                  RepositoryItem.LooksAfterRepositories                  RepositoryItem.CallerManagesRepositories               # yours
+LowerFirst                              RepositoryWords.LowerFirst                             RepositoryWords.LowerFirst
+MeetWith                                RepositoryItem.MeetWith                                RepositoryItem.MeetCriterion                           # yours
+NoteDisagreement                        RepositoryDisagreement.NoteDisagreement                RepositoryDisagreement.Record                          # yours
+OpenDisagreements                       RepositoryDisagreement.OpenDisagreements               RepositoryDisagreement.Unsettled                       # yours
+OpenItemTo                              item.OpenItemTo                                        item.OpenTo                                            # yours
+OpenKindTo                              RepositoryShare.OpenKindTo                             RepositoryShare.OpenKind                               # yours
+ProvenanceWords                         v.ProvenanceWords                                      v.Provenance                                           # yours
+QuestionItem                            item.QuestionItem                                      item.Question                                          # yours
+ReconcileItem                           item.ReconcileItem                                     item.Reconcile                                         # yours
+RejectItem                              item.RejectItem                                        item.Reject                                            # yours
+RepositoryOf                            RepositorySheet.RepositoryOf                           RepositorySheet.Read                                   # needs a name: a lone preposition (`Of`); yours
+RequireInChargeOfRepository             RepositoryItem.RequireInChargeOfRepository             RepositoryItem.RequireInCharge                         # yours
+RequireMaySettle                        item.RequireMaySettle                                  item.RequireMaySettle
+ResolveDisagreement                     disagreement.ResolveDisagreement                       disagreement.Resolve                                   # yours
+RestrictItem                            item.RestrictItem                                      item.Restrict                                          # yours
+ReviseItem                              item.ReviseItem                                        item.Revise                                            # yours
+RowOf                                   i.RowOf                                                i.AsRow                                                # yours
+RuleFor                                 KindRule.RuleFor                                       KindRule.ForKind                                       # needs a name: a lone preposition (`For`); yours
+SettleItem                              item.SettleItem                                        item.Settle                                            # yours
+StampRetention                          RepositoryItem.StampRetention                          RepositoryItem.StampRetention
+StandingTone                            RepositoryWords.StandingTone                           RepositoryWords.StandingTone
+StandingWords                           item.StandingWords                                     item.StandingInWords                                   # yours
+SupersedeItem                           item.SupersedeItem                                     item.Supersede                                         # yours
+TakeContributorOffRepositories          RepositoryItem.TakeContributorOffRepositories          RepositoryItem.TakeContributorOff                      # yours
+TitleOrHidden                           RepositoryWords.TitleOrHidden                          RepositoryWords.TitleOrHidden
+VersionsOf                              item.VersionsOf                                        item.History                                           # yours

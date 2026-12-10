@@ -1,0 +1,15 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Assignments;
+
+/// The repository, on every assignment's page.
+[Contribution("Repository")]
+component RepositoryOnTheAssignment(Guid assignment) : AssignmentPanel {
+  // Where the app shows one item — asked once, as the panel opens.
+  string path = "";
+  bool asked = false;
+  on mount { path = RepositoryItem.PagePath(); asked = true; }
+  render {
+    if (asked) { RepositoryList(assignment, id => path == "" ? "" : path + id); }
+  }
+}

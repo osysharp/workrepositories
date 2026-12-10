@@ -1,0 +1,5 @@
+namespace Osysharp.WorkRepositories;
+
+/// Something a repository was asked to do and did not, with the reason.
+/// A `ValidationException`, so the reason reaches whoever asked — a model whose tool ran into it included.
+public class RepositoryRefused : ValidationException { }

@@ -1,0 +1,19 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Storage;
+
+/// What an item is added with.
+public class NewItem {
+  public ItemKind Kind = ItemKind.Input;
+  public string Title = "";
+  public string Content = "";
+  public string ContentType = "text/plain";
+  /// The same as structured data, as JSON text. "": none.
+  public string DataJson = "";
+  public FileAsset? File;
+  /// What it is found by: add again with the same key and the item already there is answered, unchanged.
+  public string Key = "";
+  public ItemSource Source = new ItemSource();
+  /// Whether fewer people see it. Null: as the app's rule for its kind says.
+  public bool? Restricted;
+}

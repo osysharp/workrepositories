@@ -1,0 +1,50 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Identity;
+using Osysharp.Assignments;
+
+// Who reads what of a repository beyond "whoever is on the assignment" — a kind opened to one person, one item opened
+// to somebody outside — and how long things are kept.
+
+/// ⭐ SOMETHING OF A REPOSITORY OPENED TO ONE PERSON: every item of one restricted kind (`Item` is null), or one
+/// item by itself (`Item` is set) — which is how a helper that is not on the assignment is handed exactly the
+/// items its task needs, by reference, and nothing else.
+public entity RepositoryShare {
+  [Required, Immutable, Index] Assignment Assignment;
+  [Immutable] ItemKind Kind = ItemKind.Input;
+  [Immutable, Index] RepositoryItem? Item;
+  [Required, Immutable, Index, Classification(Personal.Identity)] Principal Person;
+  [Classification(Personal.Identity)] Principal? By;
+  [Immutable] DateTime At = DateTime.UtcNow;
+
+  security {
+    // Whoever it was opened to reads their own; whoever is on the assignment reads who else sees what.
+    allow read when IsAuthenticated where Person == user
+      || AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user);
+    allow read when OverseesAssignments || ManagesWorkRepositories;
+    allow create, delete when IsAuthenticated;
+    deny create except via OpenKind, RepositoryItem.OpenTo;
+    deny delete except via CloseKind, RepositoryItem.CloseTo, RepositoryItem.TakeContributorOff;
+    // Who it was opened to never changes; who opened it is taken off with them.
+    allow update when ManagesWorkRepositories;
+    deny update By except via RepositoryItem.TakeContributorOff;
+  }
+
+  /// Open every item of one kind, on one assignment, to a person on it — the hiring manager reads the interview
+  /// feedback; the other interviewers do not. Whoever is in charge of the assignment may.
+  [Server, Authorize(IsAuthenticated)]
+  public static void OpenKind(Osysharp.Assignments.Assignment a, ItemKind kind, Principal person) {
+    RepositoryItem.RequireInCharge(a, "open a kind of item to somebody");
+    if (RepositoryShare.Any(s => s.Assignment == a && s.Item == null && s.Kind == kind && s.Person == person)) { return; }
+    new RepositoryShare { Assignment = a, Kind = kind, Person = person, By = RepositoryItem.Contributor() };
+    a.NoteActivity(ActivityKind.Note, $"{RepositoryWords.Kind(kind)} items were opened to {AssignmentWords.NameOf(person)}.");
+  }
+
+  /// Close a kind to a person again.
+  [Server, Authorize(IsAuthenticated)]
+  public static void CloseKind(Osysharp.Assignments.Assignment a, ItemKind kind, Principal person) {
+    RepositoryItem.RequireInCharge(a, "close a kind of item to somebody");
+    foreach (var s in RepositoryShare.Where(s => s.Assignment == a && s.Item == null && s.Kind == kind && s.Person == person).ToList()) { s.Delete(); }
+    a.NoteActivity(ActivityKind.Note, $"{RepositoryWords.Kind(kind)} items were closed to {AssignmentWords.NameOf(person)}.");
+  }
+}

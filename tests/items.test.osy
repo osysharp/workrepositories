@@ -10,7 +10,7 @@ void an_item_says_what_it_is_who_added_it_when_and_from_where() {
   TestClock.Set(new DateTime(2026, 3, 2, 10, 0, 0));
   var hire = OpenTheHire();
   runas (Rut) {
-    var cv = AddItem(Hire(hire), new NewItem {
+    var cv = RepositoryItem.Keep(Hire(hire), new NewItem {
       Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years in ERP implementation…", ContentType = "text/markdown",
       Source = new ItemSource { From = "The careers page", RefType = "WebForm" },
     });
@@ -23,7 +23,7 @@ void an_item_says_what_it_is_who_added_it_when_and_from_where() {
     Assert.Equal(new DateTime(2026, 3, 2, 10, 0, 0), item.AddedAt);
     Assert.Equal(1, item.Latest);
     Assert.Equal(1, item.Current);
-    var v = CurrentOf(item);
+    var v = item.StandingVersion();
     Assert.Equal(1, v.Number);
     Assert.Equal("Ten years in ERP implementation…", v.Content);
     Assert.Equal("text/markdown", v.ContentType);
@@ -45,7 +45,7 @@ void what_an_actor_and_the_app_itself_add_says_so() {
   Guid cv = Guid.Empty;
   Guid note = Guid.Empty;
   runas (Rut) {
-    cv = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years…" }).Id;
+    cv = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years…" }).Id;
     note = ScreenApplication(Hire(hire), Item(cv));
   }
   runas (Rut) {
@@ -53,7 +53,7 @@ void what_an_actor_and_the_app_itself_add_says_so() {
     var written = Item(note);
     Assert.Equal(ContributorKind.Actor, written.AddedAs);
     Assert.Equal(Actor.Of<Screener>().Id, written.AddedBy!.Id);
-    var v = CurrentOf(written);
+    var v = written.StandingVersion();
     Assert.Equal(ContributorKind.Actor, v.AddedAs);
     Assert.Equal("The application itself", v.From);
     Assert.Equal(cv, v.SourceRef);
@@ -72,11 +72,11 @@ void what_an_actor_and_the_app_itself_add_says_so() {
   }
   Background.Settle();
   runas (Rut) {
-    var outcome = ItemOf(Hire(hire), "outcome")!;
+    var outcome = RepositoryItem.Keyed(Hire(hire), "outcome")!;
     Assert.Equal(ContributorKind.System, outcome.AddedAs);
     Assert.Null(outcome.AddedBy);
     Assert.Equal(ItemKind.Deliverable, outcome.Kind);
-    Assert.Equal("M. Okafor starts on 1 May.", CurrentOf(outcome).Content);
+    Assert.Equal("M. Okafor starts on 1 May.", outcome.StandingVersion().Content);
   }
 }
 
@@ -84,27 +84,27 @@ void what_an_actor_and_the_app_itself_add_says_so() {
 void changing_an_item_adds_a_version_and_overwrites_nothing() {
   var hire = OpenTheHire();
   runas (Rut) {
-    var role = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role", Content = "Senior consultant, Stockholm." });
-    ReviseItem(Item(role.Id), new ItemRevision { Content = "Senior consultant, Stockholm or remote.", Note = "Remote is fine" }, basedOn: 1);
-    ReviseItem(Item(role.Id), new ItemRevision { Content = "Senior consultant, remote, 80–95k.", Note = "Salary range added" }, basedOn: 2);
+    var role = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role", Content = "Senior consultant, Stockholm." });
+    Item(role.Id).Revise(new ItemRevision { Content = "Senior consultant, Stockholm or remote.", Note = "Remote is fine" }, basedOn: 1);
+    Item(role.Id).Revise(new ItemRevision { Content = "Senior consultant, remote, 80–95k.", Note = "Salary range added" }, basedOn: 2);
 
     var item = Item(role.Id);
     Assert.Equal(3, item.Latest);
     Assert.Equal(3, item.Current);
     Assert.Equal(0, item.Unreconciled);
-    Assert.Equal("Senior consultant, remote, 80–95k.", CurrentOf(item).Content);
+    Assert.Equal("Senior consultant, remote, 80–95k.", item.StandingVersion().Content);
     // Every version is still there, as it was written.
     Assert.Equal(["Senior consultant, Stockholm.", "Senior consultant, Stockholm or remote.", "Senior consultant, remote, 80–95k."],
-                 VersionsOf(item).Select(v => v.Content).ToList());
-    Assert.Equal(["", "Remote is fine", "Salary range added"], VersionsOf(item).Select(v => v.Note).ToList());
-    Assert.Equal(2, VersionsOf(item)[2].BasedOn);
+                 item.History().Select(v => v.Content).ToList());
+    Assert.Equal(["", "Remote is fine", "Salary range added"], item.History().Select(v => v.Note).ToList());
+    Assert.Equal(2, item.History()[2].BasedOn);
     // A change must say which version it was made from.
-    Assert.Throws<ValidationException>(() => ReviseItem(Item(role.Id), new ItemRevision { Content = "?" }, basedOn: 9));
+    Assert.Throws<ValidationException>(() => Item(role.Id).Revise(new ItemRevision { Content = "?" }, basedOn: 9));
     // An item added again under its key is the same item, unchanged.
-    var again = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role, again", Content = "Something else." });
+    var again = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role, again", Content = "Something else." });
     Assert.Equal(item.Id, again.Id);
     Assert.Equal(3, Item(role.Id).Latest);
-    Assert.Equal(1, ItemsOf(Hire(hire), ItemKind.Input).Count);
+    Assert.Equal(1, RepositoryItem.ForAssignment(Hire(hire), ItemKind.Input).Count);
   }
 }
 
@@ -113,14 +113,14 @@ void two_contributors_update_one_repository_item_and_neither_is_lost() {
   var hire = OpenTheHire();
   Guid notes = Guid.Empty;
   runas (Rut) {
-    notes = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "panel-notes", Title = "Panel notes", Content = "Okafor: strong on rollouts." }).Id;
+    notes = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "panel-notes", Title = "Panel notes", Content = "Okafor: strong on rollouts." }).Id;
   }
   // Ivo and Lena both open version 1, and both write.
   runas (Ivo) {
-    ReviseItem(Item(notes), new ItemRevision { Content = "Okafor: strong on rollouts. Weak on data migration.", Note = "Ivo's addition" }, basedOn: 1);
+    Item(notes).Revise(new ItemRevision { Content = "Okafor: strong on rollouts. Weak on data migration.", Note = "Ivo's addition" }, basedOn: 1);
   }
   runas (Lena) {
-    ReviseItem(Item(notes), new ItemRevision { Content = "Okafor: strong on rollouts. Led two migrations herself.", Note = "Lena's addition" }, basedOn: 1);
+    Item(notes).Revise(new ItemRevision { Content = "Okafor: strong on rollouts. Led two migrations herself.", Note = "Lena's addition" }, basedOn: 1);
   }
 
   runas (Rut) {
@@ -129,8 +129,8 @@ void two_contributors_update_one_repository_item_and_neither_is_lost() {
     Assert.Equal(3, item.Latest);
     Assert.Equal(2, item.Current);
     Assert.Equal(1, item.Unreconciled);
-    Assert.Equal("Okafor: strong on rollouts. Weak on data migration.", CurrentOf(item).Content);
-    var versions = VersionsOf(item);
+    Assert.Equal("Okafor: strong on rollouts. Weak on data migration.", item.StandingVersion().Content);
+    var versions = item.History();
     Assert.Equal(3, versions.Count);
     Assert.Equal(Ivo.Id, versions[1].By!.Id);
     Assert.False(versions[1].Unreconciled);
@@ -142,18 +142,18 @@ void two_contributors_update_one_repository_item_and_neither_is_lost() {
                     Hire(hire).RecentActivity().Select(l => l.Said).ToList());
 
     // Somebody reconciles: one version that takes from both. All four versions are in the item's history.
-    Assert.Throws<ValidationException>(() => ReconcileItem(Item(notes), keep: 2, why: ""));
-    ReconcileItem(Item(notes), keep: 2, why: "Both are right: she led them, and the second went badly.",
+    Assert.Throws<ValidationException>(() => Item(notes).Reconcile(keep: 2, why: ""));
+    Item(notes).Reconcile(keep: 2, why: "Both are right: she led them, and the second went badly.",
       merged: new ItemRevision { Content = "Okafor: strong on rollouts. Led two migrations; the second overran." });
 
     var settled = Item(notes);
     Assert.Equal(4, settled.Latest);
     Assert.Equal(4, settled.Current);
     Assert.Equal(0, settled.Unreconciled);
-    Assert.Equal("Okafor: strong on rollouts. Led two migrations; the second overran.", CurrentOf(settled).Content);
-    Assert.Equal(4, VersionsOf(settled).Count);
-    Assert.True(VersionsOf(settled).All(v => !v.Unreconciled));
-    Assert.Equal("Okafor: strong on rollouts. Led two migrations herself.", VersionsOf(settled)[2].Content);
+    Assert.Equal("Okafor: strong on rollouts. Led two migrations; the second overran.", settled.StandingVersion().Content);
+    Assert.Equal(4, settled.History().Count);
+    Assert.True(settled.History().All(v => !v.Unreconciled));
+    Assert.Equal("Okafor: strong on rollouts. Led two migrations herself.", settled.History()[2].Content);
   }
 }
 
@@ -161,16 +161,16 @@ void two_contributors_update_one_repository_item_and_neither_is_lost() {
 void a_contribution_kept_beside_can_be_the_one_chosen_to_stand() {
   var hire = OpenTheHire();
   Guid notes = Guid.Empty;
-  runas (Rut) { notes = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "Panel notes", Content = "First." }).Id; }
-  runas (Ivo) { ReviseItem(Item(notes), new ItemRevision { Content = "Ivo's." }, basedOn: 1); }
-  runas (Lena) { ReviseItem(Item(notes), new ItemRevision { Content = "Lena's." }, basedOn: 1); }
+  runas (Rut) { notes = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "Panel notes", Content = "First." }).Id; }
+  runas (Ivo) { Item(notes).Revise(new ItemRevision { Content = "Ivo's." }, basedOn: 1); }
+  runas (Lena) { Item(notes).Revise(new ItemRevision { Content = "Lena's." }, basedOn: 1); }
   runas (Rut) {
-    ReconcileItem(Item(notes), keep: 3, why: "Lena had the later information.");
+    Item(notes).Reconcile(keep: 3, why: "Lena had the later information.");
     Assert.Equal(3, Item(notes).Current);
     Assert.Equal(3, Item(notes).Latest);
     Assert.Equal(0, Item(notes).Unreconciled);
-    Assert.Equal("Lena's.", CurrentOf(Item(notes)).Content);
-    Assert.Equal("Ivo's.", VersionsOf(Item(notes))[1].Content);
+    Assert.Equal("Lena's.", Item(notes).StandingVersion().Content);
+    Assert.Equal("Ivo's.", Item(notes).History()[1].Content);
   }
 }
 
@@ -181,34 +181,34 @@ void an_item_is_unverified_until_somebody_in_charge_says_otherwise() {
   var hire = OpenTheHire();
   Guid reference = Guid.Empty;
   runas (Ivo) {
-    reference = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Reference from a former employer", Content = "Reliable, careful." }).Id;
+    reference = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Reference from a former employer", Content = "Reliable, careful." }).Id;
     Assert.Equal(ItemStanding.Unverified, Item(reference).Standing);
     // An interviewer adds to the hire; deciding what is taken as right is not his.
-    Assert.Throws<NotAuthorized>(() => AcceptItem(Item(reference), "Looks fine."));
-    Assert.Throws<NotAuthorized>(() => RejectItem(Item(reference), "Looks forged."));
+    Assert.Throws<NotAuthorized>(() => Item(reference).Accept("Looks fine."));
+    Assert.Throws<NotAuthorized>(() => Item(reference).Reject("Looks forged."));
   }
   runas (Rut) {
-    AcceptItem(Item(reference), "Called the employer; confirmed.");
+    Item(reference).Accept("Called the employer; confirmed.");
     var item = Item(reference);
     Assert.Equal(ItemStanding.Accepted, item.Standing);
     Assert.Equal("Called the employer; confirmed.", item.StandingWhy);
     Assert.Equal(Rut.Id, item.StandingBy!.Id);
     // It meets a criterion, which then points at it.
     var a = Hire(hire);
-    MeetWith(a.Criteria.Single(c => c.Position == 1), item, "The reference confirms the profile we agreed");
+    RepositoryItem.MeetCriterion(a.Criteria.Single(c => c.Position == 1), item, "The reference confirms the profile we agreed");
     var met = Hire(hire).Criteria.Single(c => c.Position == 1);
     Assert.Equal(item.Id, met.Evidence);
     Assert.Equal("RepositoryItem", met.EvidenceType);
   }
   runas (Hanna) {
-    Assert.Throws<ValidationException>(() => RejectItem(Item(reference), ""));
-    RejectItem(Item(reference), "The employer does not exist.");
+    Assert.Throws<ValidationException>(() => Item(reference).Reject(""));
+    Item(reference).Reject("The employer does not exist.");
     Assert.Equal(ItemStanding.Rejected, Item(reference).Standing);
     // Rejected, it is kept — and meets nothing.
     var a = Hire(hire);
-    var refused = Assert.Throws<RepositoryRefused>(() => MeetWith(a.Criteria.Single(c => c.Position == 2), Item(reference), "The reference"));
+    var refused = Assert.Throws<RepositoryRefused>(() => RepositoryItem.MeetCriterion(a.Criteria.Single(c => c.Position == 2), Item(reference), "The reference"));
     Assert.Equal("“Reference from a former employer” is rejected, and meets nothing.", refused.Message);
-    Assert.Equal("Reliable, careful.", CurrentOf(Item(reference)).Content);
+    Assert.Equal("Reliable, careful.", Item(reference).StandingVersion().Content);
   }
 }
 
@@ -217,15 +217,15 @@ void a_disagreement_stays_open_until_a_decision_settles_it() {
   var hire = OpenTheHire();
   Guid ivos = Guid.Empty;
   Guid lenas = Guid.Empty;
-  runas (Ivo) { ivos = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Ivo's interview notes", Content = "Could not explain a cutover plan." }).Id; }
+  runas (Ivo) { ivos = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Ivo's interview notes", Content = "Could not explain a cutover plan." }).Id; }
   runas (Lena) {
-    lenas = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Lena's interview notes", Content = "Walked through a cutover plan in detail." }).Id;
-    NoteDisagreement(Item(ivos), Item(lenas), "Whether the candidate can plan a cutover");
+    lenas = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Evidence, Title = "Lena's interview notes", Content = "Walked through a cutover plan in detail." }).Id;
+    RepositoryDisagreement.Record(Item(ivos), Item(lenas), "Whether the candidate can plan a cutover");
     // Recorded once, whichever way round it is said.
-    NoteDisagreement(Item(lenas), Item(ivos), "Whether the candidate can plan a cutover");
+    RepositoryDisagreement.Record(Item(lenas), Item(ivos), "Whether the candidate can plan a cutover");
   }
   runas (Rut) {
-    var open = OpenDisagreements(Hire(hire));
+    var open = RepositoryDisagreement.Unsettled(Hire(hire));
     Assert.Equal(1, open.Count);
     Assert.Equal("Whether the candidate can plan a cutover", open[0].About);
     Assert.Equal(Lena.Id, open[0].RaisedBy!.Id);
@@ -235,16 +235,16 @@ void a_disagreement_stays_open_until_a_decision_settles_it() {
   }
   runas (Lena) {
     // An interviewer does not settle it — and it is not settled by anything but a decision.
-    var decision = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Decision, Title = "Third interview", Content = "A third interview on cutover planning." });
-    Assert.Throws<NotAuthorized>(() => ResolveDisagreement(OpenDisagreements(Hire(hire))[0], decision, "I was right."));
+    var decision = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Decision, Title = "Third interview", Content = "A third interview on cutover planning." });
+    Assert.Throws<NotAuthorized>(() => RepositoryDisagreement.Unsettled(Hire(hire))[0].Resolve(decision, "I was right."));
   }
   runas (Hanna) {
-    var d = OpenDisagreements(Hire(hire))[0];
-    Assert.Throws<ValidationException>(() => ResolveDisagreement(d, Item(ivos), "Ivo's notes win."));
-    var decision = ItemsOf(Hire(hire), ItemKind.Decision).Single();
-    ResolveDisagreement(d, decision, "A third interview will settle the cutover question.");
+    var d = RepositoryDisagreement.Unsettled(Hire(hire))[0];
+    Assert.Throws<ValidationException>(() => d.Resolve(Item(ivos), "Ivo's notes win."));
+    var decision = RepositoryItem.ForAssignment(Hire(hire), ItemKind.Decision).Single();
+    d.Resolve(decision, "A third interview will settle the cutover question.");
 
-    Assert.Equal(0, OpenDisagreements(Hire(hire)).Count);
+    Assert.Equal(0, RepositoryDisagreement.Unsettled(Hire(hire)).Count);
     var settled = RepositoryDisagreement.Single();
     Assert.Equal(decision.Id, settled.Resolution!.Id);
     Assert.Equal(Hanna.Id, settled.ResolvedBy!.Id);
@@ -258,9 +258,9 @@ void a_disagreement_stays_open_until_a_decision_settles_it() {
 void a_superseded_item_names_what_took_its_place() {
   var hire = OpenTheHire();
   runas (Rut) {
-    var first = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Proposal, Title = "Offer, first draft", Content = "85k." });
-    var second = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Proposal, Title = "Offer, second draft", Content = "90k and a signing bonus." });
-    SupersedeItem(Item(first.Id), Item(second.Id), "The candidate countered.");
+    var first = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Proposal, Title = "Offer, first draft", Content = "85k." });
+    var second = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Proposal, Title = "Offer, second draft", Content = "90k and a signing bonus." });
+    Item(first.Id).Supersede(Item(second.Id), "The candidate countered.");
     Assert.Equal(ItemStanding.Superseded, Item(first.Id).Standing);
     Assert.Equal(second.Id, Item(first.Id).SupersededBy!.Id);
     // A proposal is not progress: nothing has been decided.

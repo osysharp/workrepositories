@@ -1,0 +1,17 @@
+namespace Osysharp.WorkRepositories;
+
+/// One version as an item's page shows it.
+public class VersionRow {
+  public int Number = 0;
+  public string Content = "";
+  public string ContentType = "";
+  public string Data = "";
+  public string Note = "";
+  public string By = "";
+  public DateTime At;
+  public int? BasedOn;
+  public bool Stands = false;
+  public bool Unreconciled = false;
+  /// Where it came from, in a line — "From the carrier's tracking page · tool TrackParcel · model scripted-small".
+  public string Provenance = "";
+}

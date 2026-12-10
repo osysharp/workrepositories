@@ -4,16 +4,16 @@ What an assignment knows, kept as items: the evidence, the correspondence, the f
 decisions — each with who or what added it, when, and from where.
 
 ```osy
-use Osysharp.WorkRepositories@1;
+use Osysharp.WorkRepositories@2;
 
-var scan = AddItem(a, new NewItem {
+var scan = RepositoryItem.Keep(a, new NewItem {
   Kind = ItemKind.Evidence, Title = "Carrier scan, 6 March",
   Content = "Parcel PL7731 scanned at the Malmö depot: damaged, held.",
   Source = new ItemSource { From = "The carrier's tracking page" },
 });
 
-ReviseItem(scan, new ItemRevision { Content = "…released on 9 March.", Note = "A second scan" }, basedOn: 1);
-MeetWith(a.CriterionKeyed("resolved"), scan, "The carrier's scan shows it delivered");
+scan.Revise(new ItemRevision { Content = "…released on 9 March.", Note = "A second scan" }, basedOn: 1);
+RepositoryItem.MeetCriterion(a.CriterionKeyed("resolved"), scan, "The carrier's scan shows it delivered");
 ```
 
 ![A hire's repository on the assignment's page: seven items, one waiting to be reconciled, a disagreement nobody has settled](docs/repository-on-assignment-wide.png)
@@ -45,17 +45,17 @@ say later what was known, who said it, or which version was acted on.
 
 | | |
 |---|---|
-| **Adding** | `AddItem(a, new NewItem { Kind, Title, Content, ContentType, DataJson, File, Key, Source, Restricted })`. Added again under its key, it is the same item, unchanged. Evidence, findings, decisions, documents and deliverables are progress on the assignment and point at the item. |
-| **Changing** | `ReviseItem(item, new ItemRevision { Content, Note, Source, … }, basedOn)` adds a version. Based on the version that stands, it stands; based on an older one, it is kept beside it and `item.Unreconciled` counts it. |
-| **Reconciling** | `ReconcileItem(item, keep, why)` chooses a version to stand; with `merged:` a new version that takes from several. Every version stays. |
-| **Reading** | `ItemsOf(a, kind)` · `ItemOf(a, key)` · `CurrentOf(item)` · `VersionsOf(item)`. Each reader gets what they may read. |
+| **Adding** | `RepositoryItem.Keep(a, new NewItem { Kind, Title, Content, ContentType, DataJson, File, Key, Source, Restricted })`. Added again under its key, it is the same item, unchanged. Evidence, findings, decisions, documents and deliverables are progress on the assignment and point at the item. |
+| **Changing** | `item.Revise(new ItemRevision { Content, Note, Source, … }, basedOn)` adds a version. Based on the version that stands, it stands; based on an older one, it is kept beside it and `item.Unreconciled` counts it. |
+| **Reconciling** | `item.Reconcile(keep, why)` chooses a version to stand; with `merged:` a new version that takes from several. Every version stays. |
+| **Reading** | `RepositoryItem.ForAssignment(a, kind)` · `RepositoryItem.Keyed(a, key)` · `item.StandingVersion()` · `item.History()`. Each reader gets what they may read. |
 | **Where it came from** | `ItemSource { From, Ref, RefType, Agent, Skill, SkillVersion, Model, Tool, Task }` on every version; `By` and `AddedAs` (`Person`, `Actor`, `System`) are read from who is acting, never taken from the caller. |
-| **Standing** | `AcceptItem(item, why)` · `RejectItem(item, why)` · `QuestionItem(item, why)` — whoever is in charge of the assignment. `SupersedeItem(item, by)`. |
-| **Meeting a criterion** | `MeetWith(criterion, item, metBy)` — the criterion points at the item. A rejected, superseded or erased item meets nothing. |
-| **Disagreements** | `NoteDisagreement(first, second, about)` · `ResolveDisagreement(disagreement, decision, how)` — settled only by an item of kind `Decision`, by somebody in charge · `OpenDisagreements(a)`. |
-| **Who sees what** | `KindRule { Kind, Restricted }` in the app's setting; `OpenKindTo(a, kind, person)` / `CloseKindTo`; `OpenItemTo(item, person)` / `CloseItemTo` for somebody on the assignment or not; `RestrictItem(item, restricted)`. |
-| **How long it is kept** | `KindRule { RetainFor, From }` — from when it is added, or from when the assignment closes (reopening stops the clock). `ExpiredItems()` · `EraseItem(item, why)` · `EraseExpiredItems()` · `KeepItemUntil(item, until)`. Erasing empties every version — content, data, file, note and source — with why the item stands where it does, and takes its title out of the assignment's activity; the item stays to say there was one, what kind, who added it and when. |
-| **A contributor who leaves** | `TakeContributorOffRepositories(person, why)`: what they added stays, word for word, as added by *Somebody no longer here*; what was opened to them is closed. With [`Osysharp.Privacy`](../privacy) in the app, [`Osysharp.Privacy.WorkRepositories`](../privacy-work-repositories) erases what is about a person who asks, and each kind when its own period ends. |
+| **Standing** | `item.Accept(why)` · `item.Reject(why)` · `item.Question(why)` — whoever is in charge of the assignment. `item.Supersede(by)`. |
+| **Meeting a criterion** | `RepositoryItem.MeetCriterion(criterion, item, metBy)` — the criterion points at the item. A rejected, superseded or erased item meets nothing. |
+| **Disagreements** | `RepositoryDisagreement.Record(first, second, about)` · `disagreement.Resolve(decision, how)` — settled only by an item of kind `Decision`, by somebody in charge · `RepositoryDisagreement.Unsettled(a)`. |
+| **Who sees what** | `KindRule { Kind, Restricted }` in the app's setting; `RepositoryShare.OpenKind(a, kind, person)` / `RepositoryShare.CloseKind`; `item.OpenTo(person)` / `item.CloseTo(person)` for somebody on the assignment or not; `item.Restrict(restricted)`. |
+| **How long it is kept** | `KindRule { RetainFor, From }` — from when it is added, or from when the assignment closes (reopening stops the clock). `RepositoryItem.Expired()` · `item.Erase(why)` · `RepositoryItem.EraseExpired()` · `item.KeepUntil(until)`. Erasing empties every version — content, data, file, note and source — with why the item stands where it does, and takes its title out of the assignment's activity; the item stays to say there was one, what kind, who added it and when. |
+| **A contributor who leaves** | `RepositoryItem.TakeContributorOff(person, why)`: what they added stays, word for word, as added by *Somebody no longer here*; what was opened to them is closed. With [`Osysharp.Privacy`](../privacy) in the app, [`Osysharp.Privacy.WorkRepositories`](../privacy-work-repositories) erases what is about a person who asks, and each kind when its own period ends. |
 | **Events** | `RepositoryItemAdded`, `RepositoryItemContested`, `RepositoryItemAccepted`, `RepositoryItemRejected`, `RepositoryDisagreementRaised`, `RepositoryItemErased`. |
 | **On a page** | `RepositoryList(assignment, open)` — and it arrives on every `AssignmentView` by itself. `RepositoryItemView(item)` is one item with every version; whoever is in charge accepts or rejects from it, and whoever works on the assignment says which version stands. |
 
@@ -107,8 +107,8 @@ osy test kits/work-repositories/tests
 
 ## Source and package
 
-- Package: `Osysharp.WorkRepositories` — `use Osysharp.WorkRepositories@1;`
-- Source: [`kits/work-repositories`](.) — `model/Setup.osy` (kinds, standings, the app's rules), `Items.osy` (items
+- Package: `Osysharp.WorkRepositories` — `use Osysharp.WorkRepositories@2;`
+- Source: [`kits/work-repositories`](.) — `model/ItemKind.osy`, `model/ItemStanding.osy`, `model/RetainFrom.osy`, `model/KindRule.osy`, `model/WorkRepositoriesSetup.osy`, `model/RepositoryRefused.osy`, `model/RepositoryItem.osy` (kinds, standings, the app's rules), `Items.osy` (items
   and versions), `Standing.osy` (standing, criteria, disagreements), `Access.osy` (who sees what, retention,
   erasing), `Events.osy`, `ui/` (the sheets and the views).
 - Uses [`Osysharp.Assignments`](../assignments), `Osysharp.Identity`, `Osysharp.Storage` (a version may be a file)
@@ -128,10 +128,10 @@ using Hiring;
 [Test(Office)]
 void a_repository_is_read_by_whoever_is_on_the_assignment_and_by_nobody_else() {
   var hire = OpenTheHire();
-  runas (Rut) { AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "The role", Content = "Senior consultant." }); }
+  runas (Rut) { RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Title = "The role", Content = "Senior consultant." }); }
   runas (Ivo) {
-    Assert.Equal(1, ItemsOf(Hire(hire)).Count);
-    Assert.Equal("Senior consultant.", CurrentOf(ItemsOf(Hire(hire))[0]).Content);
+    Assert.Equal(1, RepositoryItem.ForAssignment(Hire(hire)).Count);
+    Assert.Equal("Senior consultant.", RepositoryItem.ForAssignment(Hire(hire))[0].StandingVersion().Content);
   }
   // Pia interviews for other hires. She is not on this one: nothing of its repository is hers to read.
   runas (Pia) {
@@ -157,16 +157,16 @@ void a_disagreement_about_restricted_items_is_read_only_by_whoever_reads_both() 
   Guid lenas = Guid.Empty;
   runas (Ivo) { ivos = GiveFeedback(Hire(hire), "M. Okafor", "Could not explain a cutover plan.").Id; }
   runas (Lena) { lenas = GiveFeedback(Hire(hire), "M. Okafor", "Walked through a cutover plan.").Id; }
-  runas (Rut) { OpenKindTo(Hire(hire), ItemKind.Finding, Hanna); }
-  runas (Hanna) { NoteDisagreement(Item(ivos), Item(lenas), "Whether the candidate can plan a cutover"); }
+  runas (Rut) { RepositoryShare.OpenKind(Hire(hire), ItemKind.Finding, Hanna); }
+  runas (Hanna) { RepositoryDisagreement.Record(Item(ivos), Item(lenas), "Whether the candidate can plan a cutover"); }
 
   // The hiring manager was given the feedback: she reads that the two disagree, and about what.
-  runas (Hanna) { Assert.Equal("Whether the candidate can plan a cutover", OpenDisagreements(Hire(hire)).Single().About); }
+  runas (Hanna) { Assert.Equal("Whether the candidate can plan a cutover", RepositoryDisagreement.Unsettled(Hire(hire)).Single().About); }
   // Each interviewer reads their own feedback and not the other's — so neither reads the disagreement, whose
   // subject alone would tell them what the other thought.
   runas (Ivo) {
     Assert.Equal(0, RepositoryDisagreement.Count());
-    Assert.Equal(0, OpenDisagreements(Hire(hire)).Count);
+    Assert.Equal(0, RepositoryDisagreement.Unsettled(Hire(hire)).Count);
     Assert.False(Hire(hire).RecentActivity().Any(l => l.Said.Contains("cutover")));
     Assert.Contains("A disagreement between two items was recorded.", Hire(hire).RecentActivity().Select(l => l.Said).ToList());
   }
@@ -174,8 +174,8 @@ void a_disagreement_about_restricted_items_is_read_only_by_whoever_reads_both() 
   // The recruiter oversees every hire, and was not given the feedback either.
   runas (Rut) { Assert.Equal(0, RepositoryDisagreement.Count()); }
   // Opened to everybody on the hire, both items — and the disagreement — are everybody's to read.
-  runas (Hanna) { RestrictItem(Item(ivos), false); RestrictItem(Item(lenas), false); }
-  runas (Ivo) { Assert.Equal(1, OpenDisagreements(Hire(hire)).Count); }
+  runas (Hanna) { Item(ivos).Restrict(false); Item(lenas).Restrict(false); }
+  runas (Ivo) { Assert.Equal(1, RepositoryDisagreement.Unsettled(Hire(hire)).Count); }
 }
 ```
 
@@ -191,13 +191,13 @@ using Hiring;
 void whoever_is_in_charge_erases_an_item_and_only_the_records_officer_erases_from_the_activity() {
   var hire = OpenTheHire();
   Guid cv = Guid.Empty;
-  runas (Rut) { cv = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: S. Lind", Content = "Six years." }).Id; }
+  runas (Rut) { cv = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: S. Lind", Content = "Six years." }).Id; }
   // Rut owns the hire: she erases the item. She may not erase from an assignment's activity, so the line that named
   // the application stands until somebody who may takes it out.
-  runas (Rut) { EraseItem(Item(cv), "Sent to us by mistake."); }
+  runas (Rut) { Item(cv).Erase("Sent to us by mistake."); }
   Background.Settle();
   runas (Rut) {
-    Assert.Equal("", CurrentOf(Item(cv)).Content);
+    Assert.Equal("", Item(cv).StandingVersion().Content);
     Assert.Contains("Application: S. Lind", ActivityText(Hire(hire)));
     Assert.Denied(() => AssignmentActivity.EraseWords(Hire(hire), ["Application: S. Lind"], "an item that was erased", "Tidying up."));
   }

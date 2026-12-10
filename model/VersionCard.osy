@@ -1,0 +1,33 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Ui;
+
+/// One version: what it says, who or what wrote it and from what, and whether it stands or waits beside the one
+/// that does.
+[Composable]
+internal component VersionCard(VersionRow v, bool canKeep = false, Action<int>? onKeep = null) {
+  action KeepThis() { if (onKeep != null) { onKeep(v.Number); } }
+  render {
+    Stack(gap: 2, p: 4, rounded: Radius.Md, borderW: 1, border: v.Unreconciled ? Colors.Warning : (v.Stands ? Colors.Primary : Colors.Border),
+          label: "Version " + v.Number) {
+      Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+        Text("Version " + v.Number, fontSize: FontSize.Caption, fontWeight: FontWeight.Semibold);
+        if (v.Stands) { Badge("Stands", tone: Tone.Primary); }
+        if (v.Unreconciled) { Badge("Waits to be reconciled", tone: Tone.Warning); }
+        Spacer();
+        Text(v.By + $" · {v.At:d MMM HH:mm}", fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+      if (v.Content == "") { Text("Nothing is kept of what it said.", fontSize: FontSize.Label, color: Colors.TextMuted); }
+      else { Text(v.Content, whiteSpace: WhiteSpace.PreWrap, fontFamily: v.ContentType == "application/json" ? Font.Mono : Font.Sans,
+                  fontSize: v.ContentType == "application/json" ? FontSize.Label : FontSize.Body); }
+      if (v.Note != "") { Text(v.Note, fontSize: FontSize.Label, color: Colors.TextSecondary); }
+      if (v.Provenance != "" || v.BasedOn != null) {
+        Text((v.BasedOn == null ? "" : "Written from version " + v.BasedOn + (v.Provenance == "" ? "" : " · ")) + v.Provenance,
+             fontSize: FontSize.Caption, color: Colors.TextMuted);
+      }
+      if (canKeep && onKeep != null) {
+        Stack(align: Align.Start) { Button(v.Stands ? "Keep this one…" : "Let this one stand…", onPress: KeepThis, size: Size.Sm); }
+      }
+    }
+  }
+}

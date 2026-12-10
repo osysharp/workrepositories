@@ -1,0 +1,135 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Ui;
+
+/// ⭐ ONE ITEM ON A PAGE OF ITS OWN — what it says now, where it stands and why, where it came from, and every
+/// version it has had, with the contributions that wait beside the one that stands. Place it where the app shows an
+/// item: `RepositoryItemView(id)`. Whoever is in charge of the assignment accepts or rejects it from here.
+[Composable]
+public component RepositoryItemView(Guid item) {
+  ItemSheet? sheet = null;
+  bool loaded = false;
+  string problem = "";
+  bool rejecting = false;
+  string why = "";
+  int keeping = 0;
+  string how = "";
+
+  action Load() {
+    try { sheet = ItemSheet.Read(item); problem = ""; } catch (Exception ex) { problem = ex.Message; }
+    loaded = true;
+  }
+  on mount { Load(); }
+  action Accept() {
+    try { RepositoryItem.Single(i => i.Id == item).Accept(); } catch (Exception ex) { problem = ex.Message; }
+    Load();
+  }
+  action AskToReject() { rejecting = true; }
+  action Dismiss() { rejecting = false; keeping = 0; }
+  action AskToKeep(int version) { keeping = version; how = ""; }
+  action Keep() {
+    try { RepositoryItem.Single(i => i.Id == item).Reconcile(keeping, how); keeping = 0; how = ""; } catch (Exception ex) { problem = ex.Message; }
+    Load();
+  }
+  action Reject() {
+    try { RepositoryItem.Single(i => i.Id == item).Reject(why); rejecting = false; why = ""; } catch (Exception ex) { problem = ex.Message; }
+    Load();
+  }
+
+  render {
+    Stack(gap: 5, w: "100%", label: "Item") {
+      if (!loaded) { SkeletonText(); }
+      if (loaded && sheet == null) { EmptyState("No such item", body: "It does not exist, or it is not yours to see."); }
+      if (sheet != null) {
+        Stack(gap: 2) {
+          Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+            Badge(sheet.Item.KindWords, tone: Tone.Default);
+            if (sheet.Item.Erased) { Badge("Erased", tone: Tone.Ghost); }
+            else { Badge(sheet.Item.StandingWords, tone: RepositoryWords.StandingTone(sheet.Item.Standing)); }
+            if (sheet.Item.Restricted) { Badge("Restricted", tone: Tone.Ghost); }
+            if (sheet.Item.Unreconciled > 0) { Badge(sheet.Item.Unreconciled == 1 ? "1 to reconcile" : sheet.Item.Unreconciled + " to reconcile", tone: Tone.Warning); }
+          }
+          Text(sheet.Item.Title, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold, letterSpacing: "-0.015em");
+          Text("Item " + sheet.Item.Number + " · added by " + sheet.Item.Added, fontSize: FontSize.Label, color: Colors.TextMuted);
+        }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        if (sheet.Item.Erased) {
+          Alert("Its content was erased: " + sheet.ErasedWhy, tone: Tone.Default);
+        }
+        if (sheet.StandingWhy != "" || sheet.SupersededBy != "") {
+          Stack(gap: 1, p: 4, rounded: Radius.Md, bg: Colors.Sunken, label: "Standing") {
+            SectionLabel("Why it stands there");
+            if (sheet.StandingWhy != "") { Text(sheet.StandingWhy, fontSize: FontSize.Label); }
+            if (sheet.SupersededBy != "") { Text("Its place was taken by “" + sheet.SupersededBy + "”.", fontSize: FontSize.Label); }
+            if (sheet.StandingBy != "") { Text(sheet.StandingBy, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+          }
+        }
+        foreach (var d in sheet.Disagreements) {
+          Row(gap: 2, p: 3, align: Align.Start, rounded: Radius.Md, borderW: 1, border: d.Open ? Colors.Warning : Colors.Border, label: "Disagreement") {
+            Box(pt: "2px", decorative: true) {
+              if (d.Open) { Icon(Icons.Warning, size: 16, color: Colors.Warning); }
+              else { Icon(Icons.Check, size: 16, color: Colors.Success); }
+            }
+            Stack(gap: "2px", grow: 1, minW: "0") {
+              Text((d.Open ? "Not settled: " : "Settled: ") + d.About, fontSize: FontSize.Label, fontWeight: FontWeight.Medium);
+              Text("Between " + d.Between, fontSize: FontSize.Caption, color: Colors.TextSecondary);
+              if (d.Settled != "") { Text(d.Settled, fontSize: FontSize.Caption, color: Colors.TextSecondary); }
+            }
+          }
+        }
+
+        Stack(gap: 2, label: "Versions") {
+          Row(gap: 2, align: Align.Center) {
+            SectionLabel(sheet.Versions.Count == 1 ? "What it says" : "Its versions");
+            Spacer();
+            if (sheet.Versions.Count > 1) { Text(sheet.Versions.Count + " versions, none overwritten", fontSize: FontSize.Caption, color: Colors.TextMuted); }
+          }
+          // The one that stands first, then the rest, newest first.
+          foreach (var v in sheet.Versions) {
+            if (v.Stands) { VersionCard(v, sheet.MayReconcile && sheet.Item.Unreconciled > 0, AskToKeep); }
+          }
+          foreach (var v in sheet.Versions.OrderByDescending(x => x.Number).ToList()) {
+            if (!v.Stands) { VersionCard(v, sheet.MayReconcile && v.Unreconciled, AskToKeep); }
+          }
+        }
+
+        if (sheet.OpenedTo.Count > 0 || sheet.RetainUntil != null) {
+          Stack(gap: 1, label: "Access and retention") {
+            SectionLabel("Access and retention");
+            if (sheet.OpenedTo.Count > 0) { Text("Opened to " + string.Join(", ", sheet.OpenedTo), fontSize: FontSize.Label); }
+            if (sheet.RetainUntil != null) { Text($"Kept until {sheet.RetainUntil!:d MMM yyyy}", fontSize: FontSize.Label); }
+          }
+        }
+
+        if (sheet.MaySettle && !sheet.Item.Erased) {
+          Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+            if (sheet.Item.Standing != ItemStanding.Accepted) { Button("Accept", onPress: Accept, tone: Tone.Primary); }
+            if (sheet.Item.Standing != ItemStanding.Rejected) { Button("Reject…", onPress: AskToReject); }
+          }
+        }
+        if (keeping > 0) {
+          Dialog("Let version " + keeping + " stand", onDismiss: Dismiss, subtitle: "Every version stays in the item's history. Say how it was settled.") {
+            Stack(gap: 3) {
+              TextAreaField("How it was settled", value: how, rows: 3);
+              Row(gap: 2, justify: Justify.End) {
+                Button("Cancel", onPress: Dismiss, tone: Tone.Ghost);
+                Button("Let it stand", onPress: Keep, tone: Tone.Primary, disabled: how.Trim() == "");
+              }
+            }
+          }
+        }
+        if (rejecting) {
+          Dialog("Reject this item", onDismiss: Dismiss, subtitle: "It is kept, says it was rejected, and can no longer meet a criterion.") {
+            Stack(gap: 3) {
+              TextAreaField("Why", value: why, rows: 3);
+              Row(gap: 2, justify: Justify.End) {
+                Button("Cancel", onPress: Dismiss, tone: Tone.Ghost);
+                Button("Reject", onPress: Reject, tone: Tone.Danger, disabled: why.Trim() == "");
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

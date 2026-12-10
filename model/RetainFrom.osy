@@ -1,0 +1,9 @@
+namespace Osysharp.WorkRepositories;
+
+/// When the time an item is kept starts to run.
+public enum RetainFrom {
+  /// When the item is added.
+  Added,
+  /// When its assignment is closed — completed, cancelled or failed. Reopening the assignment stops the clock.
+  AssignmentClosed,
+}

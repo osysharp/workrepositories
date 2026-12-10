@@ -1,0 +1,10 @@
+namespace Osysharp.WorkRepositories;
+
+/// One disagreement as a list shows it.
+public class DisagreementRow {
+  public Guid Id;
+  public string About = "";
+  public string Between = "";
+  public bool Open = true;
+  public string Settled = "";
+}

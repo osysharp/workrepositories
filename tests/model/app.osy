@@ -53,7 +53,7 @@ public Assignment OpenHire(string role, Person recruiter, List<Person> interview
 
 /// An interviewer's feedback on a candidate.
 public RepositoryItem GiveFeedback(Assignment hire, string candidate, string feedback) {
-  return AddItem(hire, new NewItem {
+  return Osysharp.WorkRepositories.RepositoryItem.Keep(hire, new NewItem {
     Kind = ItemKind.Finding, Title = AssignmentWords.NameOf(Session.CurrentUser) + "'s feedback on " + candidate, Content = feedback,
     Source = new ItemSource { From = "An interview" },
   });
@@ -63,8 +63,8 @@ public RepositoryItem GiveFeedback(Assignment hire, string candidate, string fee
 public Guid ScreenApplication(Assignment hire, RepositoryItem application) {
   Guid note = Guid.Empty;
   runas (Screener, scope: hire) {
-    var current = CurrentOf(application);
-    var written = AddItem(hire, new NewItem {
+    var current = application.StandingVersion();
+    var written = Osysharp.WorkRepositories.RepositoryItem.Keep(hire, new NewItem {
       Kind = ItemKind.Extracted, Title = "Screening of " + application.Title,
       Content = "Eight years of implementation work; two ERP rollouts.",
       DataJson = "{\"years\":8,\"rollouts\":2}",
@@ -78,7 +78,7 @@ public Guid ScreenApplication(Assignment hire, RepositoryItem application) {
 /// The app files the outcome itself when a hire closes.
 [On]
 void FileTheOutcome(AssignmentCompleted e) {
-  AddItem(e.Assignment, new NewItem {
+  Osysharp.WorkRepositories.RepositoryItem.Keep(e.Assignment, new NewItem {
     Kind = ItemKind.Deliverable, Key = "outcome", Title = "Outcome of " + e.Assignment.Title, Content = e.Assignment.Outcome,
     Source = new ItemSource { From = "The assignment's own outcome" },
   });
@@ -97,7 +97,7 @@ public void RewriteVersion(RepositoryItemVersion version) { version.Content = "N
 /// An item accepted by writing its standing.
 public void ForceAccepted(RepositoryItem item) { item.Standing = ItemStanding.Accepted; }
 
-/// An item made without `AddItem`, and a version slipped under an item.
+/// An item made without `Osysharp.WorkRepositories.RepositoryItem.Keep`, and a version slipped under an item.
 public void ForgeItem(Assignment hire) {
   new RepositoryItem { Assignment = hire, Kind = ItemKind.Decision, Title = "We hire my cousin", Key = "forged", Latest = 1, Current = 1 };
 }

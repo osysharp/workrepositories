@@ -1,0 +1,36 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Assignments;
+
+/// An assignment's repository as its panel shows it.
+public class RepositorySheet {
+  public List<ItemRow> Items = [];
+  public List<DisagreementRow> Disagreements = [];
+  public int Unreconciled = 0;
+
+  /// The repository of one assignment, as whoever asks may read it: each item and disagreement is read under its own
+  /// rules, so a caller gets only what they may read. Asked by the repository on an assignment's page as it opens.
+  [Server, Authorize(IsAuthenticated)]
+  public static RepositorySheet Read(Guid assignment) {
+    var sheet = new RepositorySheet();
+    var a = Assignment.FirstOrDefault(x => x.Id == assignment);
+    // Somebody an item was opened to, and who is not on the assignment, still reads that item.
+    var items = a == null
+      ? RepositoryItem.Where(i => i.Assignment.Id == assignment).OrderBy(i => i.Number).ToList()
+      : RepositoryItem.ForAssignment(a!);
+    foreach (var i in items) {
+      sheet.Items.Add(i.AsRow());
+      sheet.Unreconciled = sheet.Unreconciled + i.Unreconciled;
+    }
+    if (a != null) {
+      foreach (var d in RepositoryDisagreement.Where(d => d.Assignment == a).OrderBy(d => d.RaisedAt).ToList()) {
+        sheet.Disagreements.Add(new DisagreementRow {
+          Id = d.Id, About = d.About, Open = d.ResolvedAt == null,
+          Between = RepositoryWords.TitleOrHidden(d.First) + " and " + RepositoryWords.TitleOrHidden(d.Second),
+          Settled = d.ResolvedAt == null ? "" : d.ResolvedHow,
+        });
+      }
+    }
+    return sheet;
+  }
+}

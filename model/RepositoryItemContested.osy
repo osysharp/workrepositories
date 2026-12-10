@@ -1,0 +1,9 @@
+namespace Osysharp.WorkRepositories;
+
+/// A contribution was kept beside the version that stands: somebody has two versions to reconcile.
+[Event("Repository item contested")]
+public sealed class RepositoryItemContested {
+  public RepositoryItem Item;
+  /// The version that was put beside the standing one.
+  public int Version = 0;
+}

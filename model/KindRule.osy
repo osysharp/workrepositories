@@ -1,0 +1,18 @@
+namespace Osysharp.WorkRepositories;
+
+/// The rule for one kind of item — `new KindRule { Kind = ItemKind.Correspondence, Restricted = true, RetainFor = TimeSpan.FromDays(180) }`.
+public class KindRule {
+  public ItemKind Kind = ItemKind.Input;
+  /// Fewer people see it: whoever added it and whoever the kind, or the item, was opened to — not everybody on the
+  /// assignment.
+  public bool Restricted = false;
+  /// How long it is kept. Null: as long as the assignment is.
+  public TimeSpan? RetainFor;
+  public RetainFrom From = RetainFrom.AssignmentClosed;
+
+  /// The rule the app set for a kind, or the default one.
+  public static KindRule ForKind(ItemKind kind) {
+    foreach (var rule in App.Setting<WorkRepositoriesSetup>().Kinds) { if (rule.Kind == kind) { return rule; } }
+    return new KindRule { Kind = kind };
+  }
+}

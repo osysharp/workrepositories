@@ -1,0 +1,8 @@
+namespace Osysharp.WorkRepositories;
+
+/// An item was taken as wrong by somebody in charge.
+[Event("Repository item rejected")]
+public sealed class RepositoryItemRejected {
+  public RepositoryItem Item;
+  public string Why = "";
+}

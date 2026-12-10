@@ -1,0 +1,21 @@
+namespace Osysharp.WorkRepositories;
+
+// What a repository's views show, read in one go — as whoever is looking.
+
+/// One item as a list shows it.
+public class ItemRow {
+  public Guid Id;
+  public int Number = 0;
+  public string Title = "";
+  public ItemKind Kind = ItemKind.Input;
+  public string KindWords = "";
+  public ItemStanding Standing = ItemStanding.Unverified;
+  public string StandingWords = "";
+  public bool Restricted = false;
+  public bool Erased = false;
+  /// The version that stands, and how many contributions wait beside it.
+  public int Version = 0;
+  public int Unreconciled = 0;
+  /// Who or what added it, and when — "Resolver (agent) · 10 Mar 09:00".
+  public string Added = "";
+}

@@ -1,0 +1,15 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Storage;
+
+/// What a new version of an item says.
+public class ItemRevision {
+  public string Content = "";
+  /// Null: as the version it was based on.
+  public string? ContentType;
+  public string DataJson = "";
+  public FileAsset? File;
+  /// What changed, in a few words.
+  public string Note = "";
+  public ItemSource Source = new ItemSource();
+}

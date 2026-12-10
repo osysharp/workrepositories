@@ -1,0 +1,95 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Identity;
+using Osysharp.Storage;
+using Osysharp.Assignments;
+
+/// ⭐ ONE VERSION OF AN ITEM: its content as one contributor wrote it, who or what that was, when, and what it was
+/// read from. A version is never changed; a change is another version.
+///
+/// (Erasing an item — its time is up, or the person it is about asked — empties its versions and leaves them in
+/// place, so the item's history still says what happened to it.)
+[Unique(Item, Number)]
+public entity RepositoryItemVersion {
+  [Required, Immutable, Index] RepositoryItem Item;
+  /// Its place in the item's history, from 1.
+  [Immutable] int Number = 1;
+  /// The assignment, the item's kind, and whether it is restricted — the item's own, kept here so a version is read
+  /// by exactly whoever reads its item.
+  [Required, Immutable, Index] Assignment Assignment;
+  [Immutable] ItemKind Kind = ItemKind.Input;
+  bool Restricted = false;
+  [Classification(Personal.Identity)] Principal? ItemAddedBy;
+
+  /// What it says: text, or a document as text.
+  [Classification(Personal.Content)] string Content = "";
+  /// What kind of text — "text/plain", "text/markdown", "application/json".
+  [Immutable, MaxLength(100)] string ContentType = "text/plain";
+  /// The same as structured data, when it is data: the fields read out of an invoice, a measurement.
+  Json? Data;
+  /// The file it is, when it is one. Read by exactly whoever reads this version.
+  [Attachment] FileAsset? File;
+  /// What changed in this version, in a few words.
+  [MaxLength(600), Classification(Personal.Content)] string Note = "";
+
+  /// The version its contributor had read when they wrote this one. Null: the first.
+  [Immutable] int? BasedOn;
+  /// It did not start from the version that stood when it arrived: it is kept BESIDE that one, and the item says it
+  /// has something to reconcile.
+  bool Unreconciled = false;
+
+  /// Who or what wrote it. Nobody: the app itself — or, when `AddedAs` says a person or an actor, somebody who has
+  /// since been taken off it.
+  [Classification(Personal.Identity)] Principal? By;
+  [Immutable] ContributorKind AddedAs = ContributorKind.Person;
+  [Immutable, Index] DateTime At = DateTime.UtcNow;
+
+  /// Where it came from, in words — "the carrier's tracking page", "a call with the customer on 12 March" — and,
+  /// when it came from a row, that row.
+  [MaxLength(600), Classification(Personal.Content)] string From = "";
+  [Immutable] Guid? SourceRef;
+  [Immutable, MaxLength(200)] string SourceType = "";
+  /// When an agent wrote it: the agent, the skill and its version, the model that did the work, the tool whose
+  /// answer it holds, and the piece of work it was written in.
+  [Immutable, MaxLength(200)] string Agent = "";
+  [Immutable, MaxLength(200)] string Skill = "";
+  [Immutable, MaxLength(40)] string SkillVersion = "";
+  [Immutable, MaxLength(200)] string Model = "";
+  [Immutable, MaxLength(200)] string Tool = "";
+  [Immutable] Guid? Task;
+
+  security {
+    allow read when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user)
+      && (!Restricted || ItemAddedBy == user
+          || RepositoryShare.Any(s => s.Assignment.Id == Assignment.Id && s.Item == null && s.Kind == Kind && s.Person == user));
+    allow read when IsAuthenticated where RepositoryShare.Any(s => s.Item.Id == Item.Id && s.Person == user);
+    allow read when OverseesAssignments where !Restricted;
+    allow read when ManagesWorkRepositories;
+    allow create when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow create when OverseesAssignments || ManagesWorkRepositories;
+    allow update when IsAuthenticated where AssignmentParticipant.Any(p => p.Assignment.Id == Assignment.Id && p.Person == user && p.Acts);
+    allow update when OverseesAssignments || ManagesWorkRepositories;
+    // SECURITY-INVARIANT(repository-versions-are-never-overwritten): a version is written once, by the kit, with who or
+    // what wrote it read from who is acting (`RepositoryItem.Contributor`), never taken from the caller; a change is another version
+    // (unique per item and number, `Latest` a concurrency check), and only erasing empties one. Guarded by
+    // tests/items.test.osy `changing_an_item_adds_a_version_and_overwrites_nothing`,
+    // `two_contributors_update_one_repository_item_and_neither_is_lost`, `what_an_actor_and_the_app_itself_add_says_so`.
+    deny create except via RepositoryItem.Keep, RepositoryItem.Revise, RepositoryItem.Reconcile;
+    deny update Content, Data, File, Note, From except via RepositoryItem.Erase;
+    deny update By, ItemAddedBy except via RepositoryItem.TakeContributorOff;
+    deny update Unreconciled except via RepositoryItem.Reconcile;
+    deny update Restricted except via RepositoryItem.Restrict;
+    deny delete;
+  }
+
+  /// Where it came from, in a line — "From the carrier's tracking page · tool TrackParcel · model scripted-small".
+  internal string Provenance() {
+    List<string> parts = [];
+    if (this.From != "") { parts.Add("From " + RepositoryWords.LowerFirst(this.From)); }
+    if (this.Agent != "") { parts.Add("agent " + RepositoryWords.Bare(this.Agent)); }
+    if (this.Skill != "") { parts.Add("skill " + RepositoryWords.Bare(this.Skill) + (this.SkillVersion == "" ? "" : " v" + this.SkillVersion)); }
+    if (this.Tool != "") { parts.Add("tool " + this.Tool); }
+    if (this.Model != "") { parts.Add("model " + this.Model); }
+    return string.Join(" · ", parts);
+  }
+}

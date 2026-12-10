@@ -15,30 +15,30 @@ Guid AHireInFlight() {
   Guid cv = Guid.Empty;
   Guid notes = Guid.Empty;
   runas (Rut) {
-    AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role", Content = "Senior implementation consultant, remote, 80–95k.", Source = new ItemSource { From = "Agreed with the hiring manager" } });
-    cv = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years in ERP implementation; led two migrations.", Source = new ItemSource { From = "The careers page" } }).Id;
+    RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "role", Title = "The role", Content = "Senior implementation consultant, remote, 80–95k.", Source = new ItemSource { From = "Agreed with the hiring manager" } });
+    cv = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Document, Title = "Application: M. Okafor", Content = "Ten years in ERP implementation; led two migrations.", Source = new ItemSource { From = "The careers page" } }).Id;
     ScreenApplication(Hire(hire), Item(cv));
-    notes = AddItem(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "panel-notes", Title = "Panel notes", Content = "Okafor: strong on rollouts." }).Id;
-    AddItem(Hire(hire), new NewItem { Kind = ItemKind.Correspondence, Title = "Invitation to interview", Content = "Dear M. Okafor, we would like to meet you on 9 March.", Source = new ItemSource { From = "Sent by mail" } });
-    AcceptItem(Item(cv), "Complete, and she meets the requirements.");
+    notes = RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Input, Key = "panel-notes", Title = "Panel notes", Content = "Okafor: strong on rollouts." }).Id;
+    RepositoryItem.Keep(Hire(hire), new NewItem { Kind = ItemKind.Correspondence, Title = "Invitation to interview", Content = "Dear M. Okafor, we would like to meet you on 9 March.", Source = new ItemSource { From = "Sent by mail" } });
+    Item(cv).Accept("Complete, and she meets the requirements.");
   }
   TestClock.Set(new DateTime(2026, 3, 9, 15, 0, 0));
   Guid ivos = Guid.Empty;
   runas (Ivo) {
     ivos = GiveFeedback(Hire(hire), "M. Okafor", "Could not explain a cutover plan. I would not hire.").Id;
-    ReviseItem(Item(notes), new ItemRevision { Content = "Okafor: strong on rollouts. Weak on data migration.", Note = "After my interview" }, basedOn: 1);
+    Item(notes).Revise(new ItemRevision { Content = "Okafor: strong on rollouts. Weak on data migration.", Note = "After my interview" }, basedOn: 1);
   }
   runas (Lena) {
     GiveFeedback(Hire(hire), "M. Okafor", "Walked through a cutover plan in detail. Hire.");
-    ReviseItem(Item(notes), new ItemRevision { Content = "Okafor: strong on rollouts. Led two migrations herself.", Note = "After my interview" }, basedOn: 1);
+    Item(notes).Revise(new ItemRevision { Content = "Okafor: strong on rollouts. Led two migrations herself.", Note = "After my interview" }, basedOn: 1);
   }
   runas (Rut) {
-    OpenKindTo(Hire(hire), ItemKind.Finding, Hanna);
-    OpenKindTo(Hire(hire), ItemKind.Finding, Rut);
+    RepositoryShare.OpenKind(Hire(hire), ItemKind.Finding, Hanna);
+    RepositoryShare.OpenKind(Hire(hire), ItemKind.Finding, Rut);
   }
   runas (Hanna) {
-    var feedback = ItemsOf(Hire(hire), ItemKind.Finding);
-    NoteDisagreement(feedback[0], feedback[1], "Whether the candidate can plan a cutover");
+    var feedback = RepositoryItem.ForAssignment(Hire(hire), ItemKind.Finding);
+    RepositoryDisagreement.Record(feedback[0], feedback[1], "Whether the candidate can plan a cutover");
   }
   return hire;
 }
@@ -77,8 +77,8 @@ void an_items_page_shows_every_version_who_wrote_it_and_what_waits_to_be_reconci
   Guid notes = Guid.Empty;
   Guid screening = Guid.Empty;
   runas (Rut) {
-    notes = ItemOf(Hire(hire), "panel-notes")!.Id;
-    screening = ItemsOf(Hire(hire), ItemKind.Extracted).Single().Id;
+    notes = RepositoryItem.Keyed(Hire(hire), "panel-notes")!.Id;
+    screening = RepositoryItem.ForAssignment(Hire(hire), ItemKind.Extracted).Single().Id;
   }
   Ui.Viewport(1440, 900);
   Ui.SignInAs(Rut);
@@ -119,7 +119,7 @@ void an_items_page_shows_every_version_who_wrote_it_and_what_waits_to_be_reconci
   runas (Rut) {
     Assert.Equal(3, Item(notes).Current);
     Assert.Equal(0, Item(notes).Unreconciled);
-    Assert.Equal(3, VersionsOf(Item(notes)).Count);
+    Assert.Equal(3, Item(notes).History().Count);
   }
 }
 
@@ -127,7 +127,7 @@ void an_items_page_shows_every_version_who_wrote_it_and_what_waits_to_be_reconci
 void whoever_is_in_charge_accepts_or_rejects_an_item_from_its_page() {
   var hire = AHireInFlight();
   Guid role = Guid.Empty;
-  runas (Rut) { role = ItemOf(Hire(hire), "role")!.Id; }
+  runas (Rut) { role = RepositoryItem.Keyed(Hire(hire), "role")!.Id; }
   // An interviewer reads the role and is offered nothing to decide.
   Ui.SignInAs(Ivo);
   Ui.Visit("/items/" + role);
@@ -152,7 +152,7 @@ void whoever_is_in_charge_accepts_or_rejects_an_item_from_its_page() {
 void feedback_that_was_not_opened_to_somebody_is_not_on_their_screen() {
   var hire = AHireInFlight();
   Guid lenas = Guid.Empty;
-  runas (Lena) { lenas = ItemsOf(Hire(hire), ItemKind.Finding).Single().Id; }
+  runas (Lena) { lenas = RepositoryItem.ForAssignment(Hire(hire), ItemKind.Finding).Single().Id; }
   // Ivo is on the hire. He sees his own feedback in the repository, and not Lena's — nor the disagreement about it.
   Ui.Viewport(1440, 900);
   Ui.SignInAs(Ivo);

@@ -1,0 +1,7 @@
+// Who looks after the repositories — a seam the app fills.
+namespace Osysharp.WorkRepositories;
+
+/// Who looks after the repositories: reads every item of every assignment, restricted ones included, and erases
+/// what has outlived its time — without being on any assignment. Nobody, until the app says:
+/// `policy ManagesWorkRepositories => IsRecordsOfficer;`.
+virtual policy ManagesWorkRepositories => false;

@@ -1,0 +1,53 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Assignments;
+
+/// One item as its page shows it.
+public class ItemSheet {
+  public ItemRow Item = new ItemRow();
+  public Guid Assignment;
+  public string StandingWhy = "";
+  public string StandingBy = "";
+  public string SupersededBy = "";
+  public string ErasedWhy = "";
+  public DateTime? RetainUntil;
+  public List<VersionRow> Versions = [];
+  public List<DisagreementRow> Disagreements = [];
+  /// The people this item — or its kind — was opened to.
+  public List<string> OpenedTo = [];
+  public bool MaySettle = false;
+  /// Whether whoever is looking works on the assignment, and so may say which version stands.
+  public bool MayReconcile = false;
+
+  /// ⭐ ONE ITEM, with every version, as whoever asks may read it. Null when it is not theirs to read.
+  public static ItemSheet? Read(Guid item) {
+    var found = RepositoryItem.FirstOrDefault(i => i.Id == item);
+    if (found == null) { return null; }
+    var i = found!;
+    var sheet = new ItemSheet {
+      Item = i.AsRow(), Assignment = i.Assignment.Id, StandingWhy = i.StandingWhy, StandingBy = i.StandingBy == null ? "" : AssignmentWords.NameOf(i.StandingBy),
+      SupersededBy = i.SupersededBy == null ? "" : i.SupersededBy!.Title, ErasedWhy = i.ErasedWhy, RetainUntil = i.RetainUntil,
+    };
+    foreach (var v in i.History()) {
+      sheet.Versions.Add(new VersionRow {
+        Number = v.Number, Content = v.Content, ContentType = v.ContentType, Data = v.Data == null ? "" : $"{v.Data}", Note = v.Note,
+        By = RepositoryWords.Byline(v.By, v.AddedAs), At = v.At, BasedOn = v.BasedOn, Stands = v.Number == i.Current, Unreconciled = v.Unreconciled,
+        Provenance = v.Provenance(),
+      });
+    }
+    foreach (var d in RepositoryDisagreement.Where(d => d.First == i || d.Second == i).OrderBy(d => d.RaisedAt).ToList()) {
+      sheet.Disagreements.Add(new DisagreementRow {
+        Id = d.Id, About = d.About, Open = d.ResolvedAt == null,
+        Between = RepositoryWords.TitleOrHidden(d.First) + " and " + RepositoryWords.TitleOrHidden(d.Second), Settled = d.ResolvedAt == null ? "" : d.ResolvedHow,
+      });
+    }
+    foreach (var s in RepositoryShare.Where(s => s.Item == i || (s.Assignment == i.Assignment && s.Item == null && s.Kind == i.Kind)).ToList()) {
+      sheet.OpenedTo.Add(AssignmentWords.NameOf(s.Person));
+    }
+    var a = Osysharp.Assignments.Assignment.FirstOrDefault(x => x.Id == sheet.Assignment);
+    sheet.MaySettle = a != null && a!.CallerIsInCharge();
+    var me = Security.CurrentUserId;
+    sheet.MayReconcile = sheet.MaySettle || (a != null && me != null && AssignmentParticipant.Any(p => p.Assignment == a && p.Person.Id == me && p.Acts));
+    return sheet;
+  }
+}

@@ -1,0 +1,13 @@
+namespace Osysharp.WorkRepositories;
+
+/// How this app keeps its assignments' repositories —
+/// `app.WorkRepositories = new WorkRepositoriesSetup { Kinds = [ new KindRule { … } ] };`.
+[AppSetting("WorkRepositories")]
+public class WorkRepositoriesSetup {
+  /// The kinds that are restricted or kept for a set time. A kind with no rule is read by everybody on the
+  /// assignment and kept as long as the assignment is.
+  public List<KindRule> Kinds = [];
+  /// Where the app shows one item — the path an item's id is put after: "/items/". "": the repository on an
+  /// assignment's page lists its items without linking them.
+  public string ItemPath = "";
+}

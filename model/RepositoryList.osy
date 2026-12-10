@@ -1,0 +1,51 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Ui;
+
+// A REPOSITORY ON AN ASSIGNMENT'S PAGE, and one item on a page of its own.
+
+/// THE REPOSITORY OF AN ASSIGNMENT — its items, each with what kind of thing it is, where it stands, who or what
+/// added it, and whether a contribution waits beside it; and the disagreements nobody has settled. Place it by
+/// itself — `RepositoryList(assignment, item => "/items/" + item)` — or let it arrive on every assignment's page:
+/// it is contributed to `AssignmentPanel`. `open` says where the app shows one item, so each row is a link.
+[Composable]
+public component RepositoryList(Guid assignment, Func<Guid, string>? open = null) {
+  RepositorySheet sheet = new RepositorySheet();
+  bool loaded = false;
+  string problem = "";
+  on mount {
+    try { sheet = RepositorySheet.Read(assignment); } catch (Exception ex) { problem = ex.Message; }
+    loaded = true;
+  }
+  render {
+    Stack(gap: 3, w: "100%", label: "Repository") {
+      Row(gap: 2, align: Align.Center) {
+        SectionLabel("Repository");
+        Spacer();
+        if (loaded) {
+          Text(sheet.Items.Count == 1 ? "1 item" : sheet.Items.Count + " items", fontSize: FontSize.Caption, color: Colors.TextMuted,
+               fontVariant: FontVariant.TabularNums);
+        }
+      }
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      if (!loaded) { SkeletonText(); }
+      if (loaded && problem == "" && sheet.Items.Count == 0) {
+        Text("Nothing has been kept for it yet.", fontSize: FontSize.Label, color: Colors.TextMuted);
+      }
+      foreach (var d in sheet.Disagreements) {
+        if (d.Open) {
+          Row(gap: 2, p: 3, align: Align.Start, rounded: Radius.Md, borderW: 1, border: Colors.Warning, label: "Disagreement") {
+            Box(pt: "2px", decorative: true) { Icon(Icons.Warning, size: 16, color: Colors.Warning); }
+            Stack(gap: "2px", grow: 1, minW: "0") {
+              Text("Not settled: " + d.About, fontSize: FontSize.Label, fontWeight: FontWeight.Medium);
+              Text("Between " + d.Between, fontSize: FontSize.Caption, color: Colors.TextSecondary);
+            }
+          }
+        }
+      }
+      Stack(gap: 0, role: UiRole.List, label: "Items") {
+        foreach (var i in sheet.Items) { RepositoryItemRow(i, open == null ? "" : open(i.Id)); }
+      }
+    }
+  }
+}

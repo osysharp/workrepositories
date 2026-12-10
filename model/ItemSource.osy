@@ -1,0 +1,17 @@
+namespace Osysharp.WorkRepositories;
+
+/// Where a version came from.
+public class ItemSource {
+  /// In words: "the carrier's tracking page", "the customer, by phone".
+  public string From = "";
+  /// The row it was read from, and what kind of row: an order, a message, a tool's result.
+  public Guid? Ref;
+  public string RefType = "";
+  /// When an agent wrote it: the agent, the skill and its version, the model, the tool, and the piece of work.
+  public string Agent = "";
+  public string Skill = "";
+  public string SkillVersion = "";
+  public string Model = "";
+  public string Tool = "";
+  public Guid? Task;
+}

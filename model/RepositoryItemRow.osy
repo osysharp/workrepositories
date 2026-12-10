@@ -1,0 +1,29 @@
+namespace Osysharp.WorkRepositories;
+
+using Osysharp.Ui;
+
+/// One item in a list.
+[Composable]
+internal component RepositoryItemRow(ItemRow i, string href = "") {
+  render {
+    Row(gap: 3, py: 2, align: Align.Start, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: i.Title) {
+      Text("" + i.Number, fontSize: FontSize.Caption, fontFamily: Font.Mono, color: Colors.TextMuted, minW: "20px", pt: "2px",
+           fontVariant: FontVariant.TabularNums);
+      Stack(gap: "3px", grow: 1, minW: "0") {
+        if (href != "") { Link(href: href, color: Colors.OnSurface) { Text(i.Title, fontSize: FontSize.Label, fontWeight: FontWeight.Medium); } }
+        else { Text(i.Title, fontSize: FontSize.Label, fontWeight: FontWeight.Medium); }
+        Row(gap: 2, align: Align.Center, wrap: Wrapping.Wrap) {
+          Text(i.KindWords, fontSize: FontSize.Caption, color: Colors.TextSecondary, whiteSpace: WhiteSpace.Nowrap);
+          Text(i.Added, fontSize: FontSize.Caption, color: Colors.TextMuted);
+          if (i.Version > 1) { Text("version " + i.Version, fontSize: FontSize.Caption, color: Colors.TextMuted, whiteSpace: WhiteSpace.Nowrap); }
+        }
+      }
+      Row(gap: 1, align: Align.Center, wrap: Wrapping.Wrap, justify: Justify.End, shrink: 0) {
+        if (i.Unreconciled > 0) { Badge(i.Unreconciled == 1 ? "1 to reconcile" : i.Unreconciled + " to reconcile", tone: Tone.Warning); }
+        if (i.Restricted) { Badge("Restricted", tone: Tone.Ghost); }
+        if (i.Erased) { Badge("Erased", tone: Tone.Ghost); }
+        else { Badge(i.StandingWords, tone: RepositoryWords.StandingTone(i.Standing)); }
+      }
+    }
+  }
+}
