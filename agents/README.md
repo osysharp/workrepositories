@@ -87,8 +87,8 @@ void an_item_is_handed_to_a_helper_by_reference_and_taken_back() {
   Guid method = Guid.Empty;
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
-    method = AddItem(analysis, new NewItem { Kind = ItemKind.Document, Title = "Method note", Content = "Lead above 10 µg/l fails." }).Id;
-    AddItem(analysis, new NewItem { Kind = ItemKind.Input, Title = "Client's letter", Content = "Please hurry." });
+    method = RepositoryItem.Keep(analysis, new NewItem { Kind = ItemKind.Document, Title = "Method note", Content = "Lead above 10 µg/l fails." }).Id;
+    RepositoryItem.Keep(analysis, new NewItem { Kind = ItemKind.Input, Title = "Client's letter", Content = "Please hurry." });
   }
   // What the reviewer reads, as itself — asked in the test's own body: app code may not act as an agent at all, only
   // the agents kit does (ORGPOL OP-FP3b-1).
@@ -135,10 +135,10 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
   Background.Settle();
   runas (Cleo) {
     var analysis = Assignment.Single(x => x.Id == a);
-    var letter = ItemsOf(analysis, ItemKind.Correspondence).Single();
+    var letter = RepositoryItem.ForAssignment(analysis, ItemKind.Correspondence).Single();
     Assert.Equal("Asked the client for a second sample", letter.Title);
     Assert.Equal(Agents.Of<Analyst>().Actor.Id, letter.AddedBy!.Id);
-    var v = CurrentOf(letter);
+    var v = letter.StandingVersion();
     Assert.Equal("Sent by mail", v.From);
     Assert.Equal("RecordCorrespondence", v.Tool);
     Assert.Equal(analysis.WorkKeyed("analyse")!.Id, v.SourceRef);

@@ -40,13 +40,13 @@ public static class AgentFindings {
   public static string NoteItemsDisagree(RepositoryItem item, Guid otherItemId, string about) {
     var other = RepositoryItem.FirstOrDefault(i => i.Id == otherItemId);
     if (other == null) { throw new ValidationException($"There is no item {otherItemId} here to compare with."); }
-    NoteDisagreement(item, other!, about);
+    RepositoryDisagreement.Record(item, other!, about);
     return "Recorded. It stays open until somebody in charge settles it with a decision.";
   }
 
   private static string Recorded(Assignment assignment, ItemKind kind, string title, string content, string source, string tool) {
     var work = WorkInHand(assignment);
-    var item = AddItem(assignment, new NewItem {
+    var item = RepositoryItem.Keep(assignment, new NewItem {
       Kind = kind, Title = title, Content = content,
       Source = new ItemSource { From = source, Tool = tool, Ref = work == null ? null : work!.Id, RefType = work == null ? "" : "AssignmentWork" },
     });
@@ -68,7 +68,7 @@ public static class AgentFindings {
   [Action("List the repository's items", Query, Name = "Osysharp.WorkRepositories.Agents.ListItems")]
   public static List<ItemLine> ListItems(Assignment assignment) {
     List<ItemLine> lines = [];
-    foreach (var i in ItemsOf(assignment)) {
+    foreach (var i in RepositoryItem.ForAssignment(assignment)) {
       if (i.ErasedAt != null) { continue; }
       lines.Add(new ItemLine { Id = i.Id, Kind = i.Kind.Name, Title = i.Title, Standing = i.Standing.Name, Version = i.Current, HasContributionsToReconcile = i.Unreconciled > 0 });
     }
@@ -79,7 +79,7 @@ public static class AgentFindings {
   [Action("Read one item of the repository", Query, Name = "Osysharp.WorkRepositories.Agents.ReadItem")]
   public static string ReadItem(RepositoryItem item) {
     if (item.ErasedAt != null) { return "This item was erased."; }
-    var v = CurrentOf(item);
+    var v = item.StandingVersion();
     return $"{item.Kind.Name} “{item.Title}” ({item.Standing.Name.ToLower()}, version {v.Number}" + (v.From == "" ? "" : ", from " + v.From) + "):\n" + v.Content;
   }
 
@@ -110,7 +110,7 @@ public static class AgentFindings {
       },
     };
     var agent = receipt.Actor;
-    runas (Actor.From(agent), scope: assignment) { AddItem(assignment, what); }
+    runas (Actor.From(agent), scope: assignment) { RepositoryItem.Keep(assignment, what); }
   }
 
   // ── handing an item to a helper ────────────────────────────────────────────────────────────────────────────────────
@@ -120,11 +120,11 @@ public static class AgentFindings {
   ///
   ///     AgentFindings.HandItemsTo(Agents.Of<Diagnostician>(), [photo, serviceLog]);
   public static void HandItemsTo(AgentRef agent, List<RepositoryItem> items) {
-    foreach (var item in items) { OpenItemTo(item, agent.Actor); }
+    foreach (var item in items) { item.OpenTo(agent.Actor); }
   }
 
   /// Take them back: its next read finds nothing.
   public static void TakeItemsFrom(AgentRef agent, List<RepositoryItem> items) {
-    foreach (var item in items) { CloseItemTo(item, agent.Actor); }
+    foreach (var item in items) { item.CloseTo(agent.Actor); }
   }
 }
