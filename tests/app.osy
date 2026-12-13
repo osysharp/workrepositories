@@ -7,7 +7,7 @@ app Hiring {
   use Osysharp.WorkRepositories@2;
   use Osysharp.Assignments@3;
   use Osysharp.Llm@4;
-  use Osysharp.Identity@0;
+  use Osysharp.Identity@1;
   use Osysharp.Observability;
   use Osysharp.Workflow;
   use Osysharp.Storage;
