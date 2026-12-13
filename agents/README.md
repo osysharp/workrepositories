@@ -129,7 +129,7 @@ void a_message_an_agent_records_is_correspondence_of_its_own() {
     var script = AgentScript.Of(
       Says.Tool(Actions.Of(AgentFindings.RecordCorrespondence), Write(a, "Asked the client for a second sample", "Could you send a second sample of W-17?", "Sent by mail")),
       Says.HandBack(new Verdict { Safe = false, Why = "Waiting for a second sample." }));
-    ScriptedAnswer.Stub((model, request) => script.Answer(model, request));
+    ScriptedModel.AnswerFor.Stub((model, request) => script.Answer(model, request));
     Assert.True(Analyse(W17()).Done);
   }
   Background.Settle();
